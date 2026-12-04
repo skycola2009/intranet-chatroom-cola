@@ -772,6 +772,10 @@ function formatTime(ts: number) {
   flex: 1;
   overflow-y: auto;
 }
+.sidebar-tabs :deep(.el-tabs__header) {
+  padding: 0 16px;
+  margin: 0;
+}
 .sidebar-tabs :deep(.el-tabs__content) {
   overflow-y: auto;
 }

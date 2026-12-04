@@ -16,19 +16,25 @@ request.interceptors.request.use((config) => {
   return config
 })
 
-// 响应拦截：统一错误提示与登录失效处理。
+// 响应拦截：统一错误提示 + 登录失效/封禁处理。
 request.interceptors.response.use(
   (resp) => resp,
   (error) => {
     const status = error?.response?.status
-    const msg = error?.response?.data?.error || '请求失败，请稍后重试'
+    const data = error?.response?.data
+    const msg = data?.error || '请求失败，请稍后重试'
+
+    // 统一展示错误信息（含登录失败、验证码错误、账号封禁等）
+    ElMessage.error(msg)
+
     if (status === 401) {
       localStorage.removeItem('token')
+      // 非登录页的 401：提示后强制回登录页
       if (!window.location.pathname.startsWith('/login')) {
-        window.location.href = '/login'
+        setTimeout(() => {
+          window.location.href = '/login'
+        }, 900)
       }
-    } else {
-      ElMessage.error(msg)
     }
     return Promise.reject(error)
   }

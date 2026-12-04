@@ -16,7 +16,7 @@ import (
 const readTimeout = 90 * time.Second
 
 // Handler 返回 WebSocket 升级处理器。
-func Handler(hub *Hub, secret []byte, dispatcher Dispatcher, log *slog.Logger) http.HandlerFunc {
+func Handler(hub *Hub, secret []byte, dispatcher Dispatcher, isBanned func(int64) bool, log *slog.Logger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		// 浏览器 WS 无法设置自定义头，token 通过查询参数传递
 		token := r.URL.Query().Get("token")
@@ -24,6 +24,11 @@ func Handler(hub *Hub, secret []byte, dispatcher Dispatcher, log *slog.Logger) h
 		if err != nil {
 			log.Warn("WS 鉴权失败", "err", err)
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		if isBanned != nil && isBanned(claims.UserID) {
+			log.Warn("被封禁用户尝试连接 WS", "userID", claims.UserID)
+			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
 

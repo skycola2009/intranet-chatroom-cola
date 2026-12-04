@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/skycola2009/intranet-chatroom-cola/internal/httpx"
+	"github.com/skycola2009/intranet-chatroom-cola/internal/ws"
 )
 
 // RequireAdmin 管理员鉴权中间件。
@@ -53,6 +54,10 @@ func (h *Handlers) adminSetUserStatus(w http.ResponseWriter, r *http.Request) {
 	if err := h.adminService.SetUserStatus(userIDFrom(r), id, req.Status); err != nil {
 		httpx.Error(w, http.StatusBadRequest, err.Error())
 		return
+	}
+	if req.Status == "banned" {
+		// 实时通知被封禁用户强制下线
+		h.hub.SendToUser(id, ws.EncodeEvent(ws.TypeAccountBanned, nil))
 	}
 	httpx.JSON(w, http.StatusOK, map[string]any{"ok": true})
 }

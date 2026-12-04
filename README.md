@@ -145,6 +145,9 @@ go build -trimpath -ldflags "-s -w" -o chatroom.exe ./cmd/server
 - [x] **UI 美化**：Dark Luxury 黑金风格、lucide 矢量图标、favicon、WebSocket 发送队列与连接状态加固
 - [x] **体验修复**：好友申请/好友列表 WebSocket 实时推送、用户头像上传与展示、撤回 3 分钟+系统提示、EXE 文件图标
 - [x] **聊天体验**：消息气泡头像（微信样式）、@ 气泡移开范围才关闭、输入 @ 开头模糊查询群成员
+- [x] **安全与体验**：注册人机验证（dchest/captcha）、登录多次失败需验证码、封禁强制下线、侧栏标签间距修复
+
+> 测试提示：设置环境变量 `CHATROOM_TEST_SKIP_CAPTCHA=1` 可跳过验证码（仅供自动化测试，生产环境请勿设置）。
 
 ## 提交规范
 

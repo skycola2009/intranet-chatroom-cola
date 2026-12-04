@@ -19,6 +19,7 @@ const (
 	TypeNotify        = "notify"
 	TypeFriendRequest = "friend_request"
 	TypeFriendUpdate  = "friend_update"
+	TypeAccountBanned = "account_banned"
 	TypeError         = "error"
 )
 

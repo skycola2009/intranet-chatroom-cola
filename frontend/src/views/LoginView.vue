@@ -22,6 +22,18 @@
         <el-form-item label="密码">
           <el-input v-model="password" type="password" placeholder="密码至少 6 位" show-password />
         </el-form-item>
+        <el-form-item v-if="showCaptcha" label="验证码">
+          <div class="captcha-row">
+            <img
+              v-if="captchaImage"
+              :src="captchaImage"
+              class="captcha-img"
+              title="点击刷新验证码"
+              @click="loadCaptcha"
+            />
+            <el-input v-model="captchaAnswer" placeholder="输入验证码" @keyup.enter="onSubmit" />
+          </div>
+        </el-form-item>
         <el-button type="primary" class="submit" :loading="loading" @click="onSubmit">
           {{ isRegister ? '注册' : '登录' }}
         </el-button>
@@ -34,9 +46,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { captchaApi } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
@@ -48,23 +61,56 @@ const nickname = ref('')
 const password = ref('')
 const loading = ref(false)
 
+const captchaId = ref('')
+const captchaImage = ref('')
+const captchaAnswer = ref('')
+const captchaRequired = ref(false)
+
+const showCaptcha = computed(() => isRegister.value || captchaRequired.value)
+
+async function loadCaptcha() {
+  try {
+    const c = await captchaApi()
+    captchaId.value = c.id
+    captchaImage.value = c.image
+    captchaAnswer.value = ''
+  } catch {
+    // 拦截器已提示
+  }
+}
+
+watch(isRegister, (reg) => {
+  captchaRequired.value = false
+  if (reg) loadCaptcha()
+})
+
+function needsCaptcha(err: unknown): boolean {
+  const e = err as { response?: { data?: { captchaRequired?: boolean } } }
+  return !!e?.response?.data?.captchaRequired
+}
+
 async function onSubmit() {
   if (!username.value || !password.value) {
     ElMessage.warning('请输入用户名和密码')
     return
   }
+  if (showCaptcha.value && !captchaAnswer.value) {
+    ElMessage.warning('请输入验证码')
+    return
+  }
   loading.value = true
   try {
     if (isRegister.value) {
-      await auth.register(username.value, nickname.value, password.value)
+      await auth.register(username.value, nickname.value, password.value, captchaId.value, captchaAnswer.value)
       ElMessage.success('注册成功')
     } else {
-      await auth.login(username.value, password.value)
+      await auth.login(username.value, password.value, captchaId.value, captchaAnswer.value)
       ElMessage.success('登录成功')
     }
     router.push({ name: 'chat' })
-  } catch {
-    // 错误已由请求拦截器统一提示
+  } catch (err) {
+    if (needsCaptcha(err)) captchaRequired.value = true
+    if (showCaptcha.value) await loadCaptcha()
   } finally {
     loading.value = false
   }
@@ -82,7 +128,6 @@ async function onSubmit() {
   padding: 24px;
   overflow: hidden;
 }
-/* 克制的一束金色光晕，只作为空间感，不铺满 */
 .login-glow {
   position: absolute;
   top: -20%;
@@ -102,7 +147,6 @@ async function onSubmit() {
   padding: 32px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
 }
-/* Art Deco：顶部金色细线 */
 .login-card::before {
   content: '';
   position: absolute;
@@ -129,7 +173,6 @@ async function onSubmit() {
   border-radius: var(--radius-button);
   border: 1px solid rgba(255, 192, 0, 0.35);
   background: rgba(255, 192, 0, 0.06);
-  color: var(--gold);
   flex-shrink: 0;
   overflow: hidden;
 }
@@ -165,7 +208,22 @@ async function onSubmit() {
 .toggle:hover {
   color: var(--gold);
 }
-
+.captcha-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+}
+.captcha-img {
+  width: 150px;
+  height: 56px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  flex-shrink: 0;
+  object-fit: cover;
+  background: #fff;
+}
 :deep(.el-form-item__label) {
   color: var(--text-secondary);
   font-size: 13px;

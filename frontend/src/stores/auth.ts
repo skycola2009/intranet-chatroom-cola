@@ -20,14 +20,20 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('token')
   }
 
-  async function login(username: string, password: string) {
-    const res = await loginApi(username, password)
+  async function login(username: string, password: string, captchaId?: string, captchaAnswer?: string) {
+    const res = await loginApi(username, password, captchaId, captchaAnswer)
     setToken(res.token)
     user.value = res.user
   }
 
-  async function register(username: string, nickname: string, password: string) {
-    const res = await registerApi(username, nickname, password)
+  async function register(
+    username: string,
+    nickname: string,
+    password: string,
+    captchaId: string,
+    captchaAnswer: string
+  ) {
+    const res = await registerApi(username, nickname, password, captchaId, captchaAnswer)
     setToken(res.token)
     user.value = res.user
   }

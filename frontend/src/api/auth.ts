@@ -6,13 +6,45 @@ interface AuthResp {
   user: User
 }
 
-export async function loginApi(username: string, password: string): Promise<AuthResp> {
-  const { data } = await request.post<AuthResp>('/auth/login', { username, password })
+export interface CaptchaResp {
+  id: string
+  image: string
+}
+
+export async function captchaApi(): Promise<CaptchaResp> {
+  const { data } = await request.get<CaptchaResp>('/captcha')
   return data
 }
 
-export async function registerApi(username: string, nickname: string, password: string): Promise<AuthResp> {
-  const { data } = await request.post<AuthResp>('/auth/register', { username, nickname, password })
+export async function loginApi(
+  username: string,
+  password: string,
+  captchaId?: string,
+  captchaAnswer?: string
+): Promise<AuthResp> {
+  const { data } = await request.post<AuthResp>('/auth/login', {
+    username,
+    password,
+    captchaId: captchaId || '',
+    captchaAnswer: captchaAnswer || ''
+  })
+  return data
+}
+
+export async function registerApi(
+  username: string,
+  nickname: string,
+  password: string,
+  captchaId: string,
+  captchaAnswer: string
+): Promise<AuthResp> {
+  const { data } = await request.post<AuthResp>('/auth/register', {
+    username,
+    nickname,
+    password,
+    captchaId,
+    captchaAnswer
+  })
   return data
 }
 

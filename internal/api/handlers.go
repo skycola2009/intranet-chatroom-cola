@@ -71,9 +71,13 @@ func (h *Handlers) Register(mux *http.ServeMux) {
 	// 公开接口
 	mux.HandleFunc("POST /api/auth/register", h.register)
 	mux.HandleFunc("POST /api/auth/login", h.login)
+	mux.HandleFunc("GET /api/captcha", h.getCaptcha)
 
 	// WebSocket（token 走查询参数）
-	mux.HandleFunc("GET /ws", ws.Handler(h.hub, h.secret, h.messageService, h.log))
+	mux.HandleFunc("GET /ws", ws.Handler(h.hub, h.secret, h.messageService, func(uid int64) bool {
+		u, err := h.userRepo.GetByID(uid)
+		return err == nil && u.Status == "banned"
+	}, h.log))
 
 	// 需登录接口
 	mux.HandleFunc("GET /api/users/me", h.RequireAuth(h.me))
@@ -135,6 +139,15 @@ func (h *Handlers) RequireAuth(next http.HandlerFunc) http.HandlerFunc {
 		claims, err := tokenpkg.ParseToken(token, h.secret)
 		if err != nil {
 			httpx.Error(w, http.StatusUnauthorized, "登录已过期，请重新登录")
+			return
+		}
+		user, err := h.userRepo.GetByID(claims.UserID)
+		if err != nil {
+			httpx.Error(w, http.StatusUnauthorized, "登录已失效，请重新登录")
+			return
+		}
+		if user.Status == "banned" {
+			httpx.Error(w, http.StatusUnauthorized, "账户已被封禁")
 			return
 		}
 		ctx := context.WithValue(r.Context(), ctxUserID, claims.UserID)

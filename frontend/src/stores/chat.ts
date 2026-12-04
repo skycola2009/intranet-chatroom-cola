@@ -91,6 +91,9 @@ export const useChatStore = defineStore('chat', () => {
         fetchFriends()
         fetchRequests()
         break
+      case 'account_banned':
+        onBanned()
+        break
       case 'error':
         ElMessage.error(msg.data?.message || '操作失败')
         break
@@ -133,6 +136,16 @@ export const useChatStore = defineStore('chat', () => {
       new Notification(n.title, { body: n.content })
     }
     ElNotification({ title: n.title, message: n.content, type: 'info' })
+  }
+
+  // 账号被封禁：强制退出并提示
+  function onBanned() {
+    ElMessage.error('账户已被封禁，请联系管理员')
+    disconnect()
+    auth.clear()
+    setTimeout(() => {
+      window.location.href = '/login'
+    }, 1000)
   }
 
   function sendPrivate(to: number, content: string) {
