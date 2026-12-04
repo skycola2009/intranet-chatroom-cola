@@ -17,6 +17,10 @@ func Handler() http.Handler {
 		// go:embed 在编译期保证 dist 存在，此处不会发生。
 		panic(err)
 	}
+	indexHTML, err := fs.ReadFile(sub, "index.html")
+	if err != nil {
+		panic(err)
+	}
 	fileServer := http.FileServer(http.FS(sub))
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -24,13 +28,17 @@ func Handler() http.Handler {
 		if p == "" {
 			p = "index.html"
 		}
-		if _, err := fs.Stat(sub, p); err != nil {
-			// 文件不存在（前端路由），回退到 index.html 由前端接管
-			r2 := r.Clone(r.Context())
-			r2.URL.Path = "/index.html"
-			fileServer.ServeHTTP(w, r2)
-			return
+
+		// 命中真实静态文件则直接服务（排除 index.html，避免 FileServer 把它重定向到 /）
+		if p != "index.html" {
+			if _, statErr := fs.Stat(sub, p); statErr == nil {
+				fileServer.ServeHTTP(w, r)
+				return
+			}
 		}
-		fileServer.ServeHTTP(w, r)
+
+		// SPA 回退：直接写出 index.html 内容，保留原始 URL（/admin 等深链接不再被重定向）
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write(indexHTML)
 	})
 }

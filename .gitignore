@@ -5,6 +5,7 @@
 /chatroom.exe
 *.exe~
 *~
+/screenshots/
 /dist/
 /data/
 *.db
