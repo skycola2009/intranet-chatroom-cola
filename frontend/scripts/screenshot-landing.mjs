@@ -17,7 +17,7 @@ async function main() {
   })
   page.on('pageerror', (e) => console.log('[pageerror]', e.message))
   await page.goto(BASE + '/')
-  await page.waitForTimeout(1800)
+  await page.waitForTimeout(2800)
   await page.screenshot({ path: path.join(OUT, 'landing.png') })
   console.log('landing.png saved')
 

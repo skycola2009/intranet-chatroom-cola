@@ -2,7 +2,7 @@
   <el-container class="admin-layout">
     <el-aside width="216px" class="admin-aside">
       <div class="admin-brand">
-        <div class="brand-mark"><img src="/favicon.ico" alt="logo" class="brand-logo" /></div>
+        <div class="brand-mark"><img src="/brand.ico" alt="logo" class="brand-logo" /></div>
         <span class="brand-title">管理后台</span>
       </div>
       <el-menu :default-active="activeTab" class="admin-menu" @select="onSelectTab">

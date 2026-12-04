@@ -1,5 +1,5 @@
 <template>
-  <div class="landing">
+  <div ref="landingEl" class="landing">
     <!-- 背景层：极淡金光晕 + Art Deco 细金框 -->
     <div class="bg" aria-hidden="true">
       <div class="bg-glow"></div>
@@ -14,7 +14,7 @@
     <!-- 顶部导航 -->
     <header class="nav">
       <div class="brand">
-        <img src="/favicon.ico" alt="" class="brand-mark" />
+        <img src="/brand.ico" alt="" class="brand-mark" />
         <span class="brand-name">内网聊天室</span>
       </div>
       <div class="nav-right">
@@ -42,74 +42,83 @@
         </ul>
       </section>
 
-      <section class="hero-visual" aria-label="聊天界面预览">
-        <!-- 局域网拓扑：节点 + 连线 + 数据包 -->
-        <svg class="mesh" viewBox="0 0 620 620" fill="none" aria-hidden="true">
-          <g stroke="rgba(255,192,0,0.13)" stroke-width="1">
-            <line x1="80" y1="128" x2="310" y2="310" />
-            <line x1="80" y1="128" x2="198" y2="74" />
-            <line x1="62" y1="336" x2="310" y2="310" />
-            <line x1="126" y1="536" x2="310" y2="310" />
-            <line x1="126" y1="536" x2="252" y2="566" />
-            <line x1="532" y1="96" x2="310" y2="310" />
-            <line x1="532" y1="96" x2="412" y2="64" />
-            <line x1="572" y1="304" x2="310" y2="310" />
-            <line x1="520" y1="534" x2="310" y2="310" />
-            <line x1="520" y1="534" x2="402" y2="572" />
-          </g>
-          <g fill="rgba(255,192,0,0.4)">
-            <circle cx="198" cy="74" r="2.5" />
-            <circle cx="412" cy="64" r="2.5" />
-            <circle cx="252" cy="566" r="2.5" />
-            <circle cx="402" cy="572" r="2.5" />
-          </g>
-          <g fill="#ffc000">
-            <circle cx="80" cy="128" r="4" />
-            <circle cx="532" cy="96" r="4" />
-            <circle cx="126" cy="536" r="4" />
-            <circle cx="572" cy="304" r="4" />
-          </g>
-          <circle r="3" fill="#ffc000">
-            <animateMotion dur="4.2s" repeatCount="indefinite" path="M80,128 L310,310" />
-          </circle>
-          <circle r="3" fill="#ffc000">
-            <animateMotion dur="5.6s" repeatCount="indefinite" path="M532,96 L310,310" />
-          </circle>
-        </svg>
+      <section ref="visualEl" class="hero-visual" aria-label="聊天界面预览">
+        <div class="visual-parallax">
+          <!-- 局域网拓扑：节点 + 连线 + 信号脉冲 + 数据包 -->
+          <svg class="mesh" viewBox="0 0 620 620" fill="none" aria-hidden="true">
+            <g stroke="rgba(255,192,0,0.13)" stroke-width="1">
+              <line x1="80" y1="128" x2="310" y2="310" />
+              <line x1="80" y1="128" x2="198" y2="74" />
+              <line x1="62" y1="336" x2="310" y2="310" />
+              <line x1="126" y1="536" x2="310" y2="310" />
+              <line x1="126" y1="536" x2="252" y2="566" />
+              <line x1="532" y1="96" x2="310" y2="310" />
+              <line x1="532" y1="96" x2="412" y2="64" />
+              <line x1="572" y1="304" x2="310" y2="310" />
+              <line x1="520" y1="534" x2="310" y2="310" />
+              <line x1="520" y1="534" x2="402" y2="572" />
+            </g>
+            <g fill="rgba(255,192,0,0.4)">
+              <circle cx="198" cy="74" r="2.5" />
+              <circle cx="412" cy="64" r="2.5" />
+              <circle cx="252" cy="566" r="2.5" />
+              <circle cx="402" cy="572" r="2.5" />
+            </g>
+            <g fill="#ffc000">
+              <circle cx="80" cy="128" r="4" />
+              <circle cx="532" cy="96" r="4" />
+              <circle cx="126" cy="536" r="4" />
+              <circle cx="572" cy="304" r="4" />
+            </g>
+            <circle class="ping" cx="80" cy="128" r="4" />
+            <circle class="ping" cx="532" cy="96" r="4" style="animation-delay: 1.1s" />
+            <circle class="ping" cx="126" cy="536" r="4" style="animation-delay: 1.9s" />
+            <circle r="3" fill="#ffc000">
+              <animateMotion dur="4.2s" repeatCount="indefinite" path="M80,128 L310,310" />
+            </circle>
+            <circle r="3" fill="#ffc000">
+              <animateMotion dur="5.6s" repeatCount="indefinite" path="M532,96 L310,310" />
+            </circle>
+          </svg>
 
-        <!-- 真实聊天窗口预览 -->
-        <div class="window">
-          <div class="window-bar">
-            <span class="win-dot"></span>
-            <span class="win-title">高一(3)班</span>
-            <span class="win-status"><span class="live-dot"></span>20 人在线</span>
-          </div>
-          <div class="window-body">
-            <div class="notice">@ 你在群聊中被提及</div>
-            <div class="msg">
-              <span class="avatar">林</span>
-              <div class="bubble">今晚七点机房自习，记得带作业本</div>
+          <!-- 真实聊天窗口预览 -->
+          <div class="window">
+            <div class="window-bar">
+              <span class="win-dot"></span>
+              <span class="win-title">高一(3)班</span>
+              <span class="win-status"><span class="live-dot"></span>20 人在线</span>
             </div>
-            <div class="msg">
-              <span class="avatar">陈</span>
-              <div class="bubble"><span class="mention">@林小雨</span> 收到，准时到</div>
+            <div class="window-body">
+              <div class="notice">@ 你在群聊中被提及</div>
+              <div class="msg">
+                <span class="avatar">林</span>
+                <div class="bubble">今晚七点机房自习，记得带作业本</div>
+              </div>
+              <div class="msg">
+                <span class="avatar">陈</span>
+                <div class="bubble"><span class="mention">@林小雨</span> 收到，准时到</div>
+              </div>
+              <div class="msg mine">
+                <div class="bubble">我来开门</div>
+                <span class="avatar">我</span>
+              </div>
+              <div class="recall">陈默 撤回了一条消息</div>
+              <div class="typing-row">
+                <span class="avatar">陈</span>
+                <span class="typing"><i></i><i></i><i></i></span>
+              </div>
             </div>
-            <div class="msg mine">
-              <div class="bubble">我来开门</div>
-              <span class="avatar">我</span>
+            <div class="window-input">
+              <span class="input-ghost">输入消息，@提及成员</span>
+              <span class="send">发送</span>
             </div>
-            <div class="recall">陈默 撤回了一条消息</div>
-          </div>
-          <div class="window-input">
-            <span class="input-ghost">输入消息，@提及成员</span>
-            <span class="send">发送</span>
           </div>
         </div>
       </section>
     </main>
 
     <!-- 功能条 -->
-    <footer ref="featuresEl" class="features">
+    <footer ref="featuresEl" class="features" :class="{ revealed: featuresRevealed }">
       <div class="feature"><span class="idx mono">01</span><span class="label">群聊与私聊</span></div>
       <div class="feature"><span class="idx mono">02</span><span class="label">@ 提及提醒</span></div>
       <div class="feature"><span class="idx mono">03</span><span class="label">消息撤回</span></div>
@@ -119,20 +128,63 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
 const host = ref('')
 const token = ref('')
+const landingEl = ref<HTMLElement | null>(null)
+const visualEl = ref<HTMLElement | null>(null)
 const featuresEl = ref<HTMLElement | null>(null)
+const featuresRevealed = ref(false)
 
 const isLoggedIn = computed(() => !!token.value)
+
+let raf = 0
+let observer: IntersectionObserver | null = null
+
+function onMouseMove(e: MouseEvent) {
+  if (raf) return
+  raf = requestAnimationFrame(() => {
+    raf = 0
+    if (!landingEl.value || !visualEl.value) return
+    const rect = landingEl.value.getBoundingClientRect()
+    const px = (e.clientX - rect.left) / rect.width - 0.5
+    const py = (e.clientY - rect.top) / rect.height - 0.5
+    visualEl.value.style.setProperty('--px', String(px))
+    visualEl.value.style.setProperty('--py', String(py))
+  })
+}
 
 onMounted(() => {
   host.value = window.location.host
   token.value = localStorage.getItem('token') || ''
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (!reduceMotion) {
+    window.addEventListener('mousemove', onMouseMove, { passive: true })
+  }
+
+  if (featuresEl.value) {
+    observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          featuresRevealed.value = true
+          observer?.disconnect()
+        }
+      },
+      { threshold: 0.25 }
+    )
+    observer.observe(featuresEl.value)
+  }
+})
+
+onUnmounted(() => {
+  window.removeEventListener('mousemove', onMouseMove)
+  if (raf) cancelAnimationFrame(raf)
+  observer?.disconnect()
 })
 
 function enter() {
@@ -215,6 +267,7 @@ function scrollFeatures() {
   justify-content: space-between;
   height: 76px;
   flex-shrink: 0;
+  animation: fade-down 520ms var(--ease-productive) both;
 }
 .brand {
   display: flex;
@@ -306,6 +359,7 @@ function scrollFeatures() {
   background: var(--gold);
   box-shadow: 0 0 0 3px rgba(255, 192, 0, 0.14);
   flex-shrink: 0;
+  animation: live-pulse 2.2s var(--ease-productive) infinite;
 }
 .headline {
   margin: 0;
@@ -336,6 +390,8 @@ function scrollFeatures() {
   margin-top: 32px;
 }
 .cta {
+  position: relative;
+  overflow: hidden;
   border: none;
   background: var(--gold);
   color: #000;
@@ -349,9 +405,24 @@ function scrollFeatures() {
     box-shadow var(--dur-hover) var(--ease-productive),
     transform 80ms var(--ease-productive);
 }
+.cta::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: translateX(-170%) skewX(-20deg);
+  opacity: 0;
+  pointer-events: none;
+}
 .cta:hover {
   background: var(--gold-hover);
   box-shadow: 0 0 18px rgba(255, 192, 0, 0.24);
+}
+.cta:hover::after {
+  animation: shine 720ms var(--ease-productive);
 }
 .cta:active {
   transform: scale(0.97);
@@ -402,10 +473,17 @@ function scrollFeatures() {
 /* ---------- 视觉：拓扑 + 聊天窗口 ---------- */
 .hero-visual {
   position: relative;
+  min-height: 520px;
+  animation: rise 720ms var(--ease-productive) 220ms both;
+}
+.visual-parallax {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 520px;
+  transform: translate(calc(var(--px, 0) * 9px), calc(var(--py, 0) * 9px));
+  transition: transform 420ms var(--ease-productive);
 }
 .mesh {
   position: absolute;
@@ -414,6 +492,16 @@ function scrollFeatures() {
   max-width: none;
   pointer-events: none;
   opacity: 0.9;
+  transform: translate(calc(var(--px, 0) * -16px), calc(var(--py, 0) * -16px));
+  transition: transform 420ms var(--ease-productive);
+}
+.mesh .ping {
+  fill: none;
+  stroke: var(--gold);
+  stroke-width: 1;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ping 2.8s var(--ease-productive) infinite;
 }
 .window {
   position: relative;
@@ -475,6 +563,29 @@ function scrollFeatures() {
   gap: 12px;
   padding: 16px;
 }
+/* 消息逐条入场 */
+.window-body > * {
+  opacity: 0;
+  animation: msg-in 460ms var(--ease-productive) both;
+}
+.window-body > :nth-child(1) {
+  animation-delay: 480ms;
+}
+.window-body > :nth-child(2) {
+  animation-delay: 760ms;
+}
+.window-body > :nth-child(3) {
+  animation-delay: 1040ms;
+}
+.window-body > :nth-child(4) {
+  animation-delay: 1320ms;
+}
+.window-body > :nth-child(5) {
+  animation-delay: 1600ms;
+}
+.window-body > :nth-child(6) {
+  animation-delay: 1800ms;
+}
 .notice {
   align-self: center;
   padding: 4px 10px;
@@ -533,6 +644,34 @@ function scrollFeatures() {
   font-size: 11px;
   color: var(--text-dim);
 }
+.typing-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  border-bottom-left-radius: 4px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+}
+.typing i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  animation: typing-bounce 1.2s var(--ease-productive) infinite;
+}
+.typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
 .window-input {
   display: flex;
   align-items: center;
@@ -575,10 +714,29 @@ function scrollFeatures() {
   flex: 1;
   padding: 0 24px;
   border-left: 1px solid var(--border);
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 520ms var(--ease-productive), transform 520ms var(--ease-productive);
 }
 .feature:first-child {
   padding-left: 0;
   border-left: none;
+}
+.features.revealed .feature {
+  opacity: 1;
+  transform: translateY(0);
+}
+.features.revealed .feature:nth-child(1) {
+  transition-delay: 0ms;
+}
+.features.revealed .feature:nth-child(2) {
+  transition-delay: 90ms;
+}
+.features.revealed .feature:nth-child(3) {
+  transition-delay: 180ms;
+}
+.features.revealed .feature:nth-child(4) {
+  transition-delay: 270ms;
 }
 .idx {
   font-size: 11px;
@@ -589,7 +747,7 @@ function scrollFeatures() {
   color: var(--text-secondary);
 }
 
-/* ---------- 入场动效 ---------- */
+/* ---------- 首屏文案入场 ---------- */
 .hero-copy > * {
   animation: rise 620ms var(--ease-productive) both;
 }
@@ -611,12 +769,8 @@ function scrollFeatures() {
 .hero-copy > *:nth-child(6) {
   animation-delay: 340ms;
 }
-.hero-visual {
-  animation: rise 720ms var(--ease-productive) 220ms both;
-}
-.features {
-  animation: rise 620ms var(--ease-productive) 420ms both;
-}
+
+/* ---------- keyframes ---------- */
 @keyframes rise {
   from {
     opacity: 0;
@@ -625,6 +779,68 @@ function scrollFeatures() {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+@keyframes fade-down {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes typing-bounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+@keyframes ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  70%,
+  100% {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+@keyframes live-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px rgba(255, 192, 0, 0.14);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 192, 0, 0.04);
+  }
+}
+@keyframes shine {
+  0% {
+    transform: translateX(-170%) skewX(-20deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(320%) skewX(-20deg);
+    opacity: 1;
   }
 }
 
@@ -649,7 +865,7 @@ function scrollFeatures() {
     font-size: 44px;
   }
   .hero-visual {
-    min-height: 400px;
+    min-height: 420px;
   }
   .mesh {
     width: 150%;

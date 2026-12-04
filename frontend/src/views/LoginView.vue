@@ -4,7 +4,7 @@
     <div class="login-card">
       <div class="brand">
         <div class="brand-mark">
-          <img src="/favicon.ico" alt="logo" class="brand-logo" />
+          <img src="/brand.ico" alt="logo" class="brand-logo" />
         </div>
         <div class="brand-text">
           <h1 class="brand-title">内网聊天室</h1>
