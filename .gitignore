@@ -19,6 +19,8 @@ vendor/
 node_modules/
 frontend/dist/
 frontend/.vite/
+web/dist/*
+!web/dist/.gitkeep
 npm-debug.log*
 yarn-error.log*
 pnpm-debug.log*

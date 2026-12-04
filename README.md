@@ -52,7 +52,8 @@
 │   ├── logger/           # 日志
 │   ├── server/           # HTTP 服务、路由、中间件
 │   └── db/               # 数据库连接、迁移
-├── frontend/             # Vue 3 前端（待接入）
+├── frontend/             # Vue 3 前端源码（Vite）
+├── web/                  # 前端构建产物 + embed 入口
 ├── go.mod / go.sum
 ├── TODO.md               # 项目任务清单
 └── README.md
@@ -92,12 +93,20 @@ curl http://127.0.0.1:8080/healthz
 | `-data` | exe 旁 `data/` | 数据目录（数据库、上传、日志） |
 | `-log-level` | `info` | 日志级别：debug / info / warn / error |
 
+### 前端
+
+```bash
+cd frontend
+pnpm install
+pnpm build   # 产物输出到 web/dist，随后 go build 会将其嵌入
+```
+
 ## 进度
 
 - [x] **Phase 0**：需求确认与技术选型（Go + SQLite + Vue3，不用 nginx）
 - [x] **Phase 1**：后端骨架（配置 / 日志 / HTTP 服务 / 中间件 / 健康检查 / 优雅启停）
 - [x] **Phase 2**：数据库层（SQLite WAL 接入 + 全量 schema 建表 + 索引）
-- [ ] **Phase 3**：前端骨架（Vue3 + Vite + IE 检测提示）
+- [x] **Phase 3**：前端骨架（Vue3 + Vite + Element Plus + IE 检测 + 单 EXE embed 静态服务）
 - [ ] **Phase 4**：用户与认证
 - [ ] Phase 5~14：见 [TODO.md](TODO.md)
 
