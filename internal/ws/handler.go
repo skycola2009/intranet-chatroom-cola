@@ -22,7 +22,7 @@ func Handler(hub *Hub, secret []byte, dispatcher Dispatcher, log *slog.Logger) h
 		token := r.URL.Query().Get("token")
 		claims, err := tokenpkg.ParseToken(token, secret)
 		if err != nil {
-			log.Warn("WS 鉴权失败", "err", err, "token", token)
+			log.Warn("WS 鉴权失败", "err", err)
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
@@ -98,6 +98,8 @@ func (c *Client) handleMessage(data []byte, dispatcher Dispatcher) {
 		c.enqueue(encode(ServerMessage{Type: TypePong}))
 	case TypePrivateMsg:
 		c.handlePrivateMessage(msg.Data, dispatcher)
+	case TypeGroupMsg:
+		c.handleGroupMessage(msg.Data, dispatcher)
 	}
 }
 
@@ -118,4 +120,24 @@ func (c *Client) handlePrivateMessage(data []byte, dispatcher Dispatcher) {
 	payload := encode(ServerMessage{Type: TypeMessage, Data: msg})
 	c.enqueue(payload)                 // 回显给发送者
 	c.hub.SendToUser(req.To, payload) // 推送给接收者
+}
+
+func (c *Client) handleGroupMessage(data []byte, dispatcher Dispatcher) {
+	var req struct {
+		GroupID     int64  `json:"groupId"`
+		Content     string `json:"content"`
+		ContentType string `json:"contentType"`
+	}
+	if err := json.Unmarshal(data, &req); err != nil {
+		return
+	}
+	msg, memberIDs, err := dispatcher.SendGroup(c.userID, req.GroupID, req.Content, req.ContentType)
+	if err != nil {
+		c.enqueue(encode(ServerMessage{Type: TypeError, Data: map[string]string{"message": err.Error()}}))
+		return
+	}
+	payload := encode(ServerMessage{Type: TypeMessage, Data: msg})
+	for _, id := range memberIDs {
+		c.hub.SendToUser(id, payload)
+	}
 }

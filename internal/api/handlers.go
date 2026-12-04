@@ -23,6 +23,7 @@ type Deps struct {
 	UserRepo       *repo.UserRepo
 	MessageService *service.MessageService
 	FriendService  *service.FriendService
+	GroupService   *service.GroupService
 	Hub            *ws.Hub
 	Secret         []byte
 	Log            *slog.Logger
@@ -34,6 +35,7 @@ type Handlers struct {
 	userRepo       *repo.UserRepo
 	messageService *service.MessageService
 	friendService  *service.FriendService
+	groupService   *service.GroupService
 	hub            *ws.Hub
 	secret         []byte
 	log            *slog.Logger
@@ -45,6 +47,7 @@ func NewHandlers(d Deps) *Handlers {
 		userRepo:       d.UserRepo,
 		messageService: d.MessageService,
 		friendService:  d.FriendService,
+		groupService:   d.GroupService,
 		hub:            d.Hub,
 		secret:         d.Secret,
 		log:            d.Log,
@@ -65,6 +68,7 @@ func (h *Handlers) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/users/search", h.RequireAuth(h.search))
 	mux.HandleFunc("GET /api/users/online", h.RequireAuth(h.onlineUsers))
 	mux.HandleFunc("GET /api/messages/private", h.RequireAuth(h.privateHistory))
+	mux.HandleFunc("GET /api/messages/group", h.RequireAuth(h.groupHistory))
 
 	// 好友
 	mux.HandleFunc("POST /api/friends/request", h.RequireAuth(h.sendFriendRequest))
@@ -73,6 +77,19 @@ func (h *Handlers) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/friends/delete", h.RequireAuth(h.deleteFriend))
 	mux.HandleFunc("GET /api/friends", h.RequireAuth(h.listFriends))
 	mux.HandleFunc("GET /api/friends/requests", h.RequireAuth(h.listFriendRequests))
+
+	// 群组
+	mux.HandleFunc("POST /api/groups", h.RequireAuth(h.createGroup))
+	mux.HandleFunc("POST /api/groups/join", h.RequireAuth(h.joinGroup))
+	mux.HandleFunc("POST /api/groups/leave", h.RequireAuth(h.leaveGroup))
+	mux.HandleFunc("POST /api/groups/disband", h.RequireAuth(h.disbandGroup))
+	mux.HandleFunc("GET /api/groups", h.RequireAuth(h.listMyGroups))
+	mux.HandleFunc("GET /api/groups/search", h.RequireAuth(h.searchGroups))
+	mux.HandleFunc("GET /api/groups/{id}/members", h.RequireAuth(h.listGroupMembers))
+	mux.HandleFunc("POST /api/groups/{id}/admin", h.RequireAuth(h.setGroupAdmin))
+	mux.HandleFunc("POST /api/groups/{id}/kick", h.RequireAuth(h.kickGroupMember))
+	mux.HandleFunc("POST /api/groups/{id}/mute", h.RequireAuth(h.muteGroupMember))
+	mux.HandleFunc("POST /api/groups/{id}/announcement", h.RequireAuth(h.setGroupAnnouncement))
 }
 
 // RequireAuth 鉴权中间件。

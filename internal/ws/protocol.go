@@ -34,6 +34,8 @@ type ServerMessage struct {
 // Dispatcher 处理客户端 WS 消息（由 service 层实现并注入，打破循环依赖）。
 type Dispatcher interface {
 	SendPrivate(senderID, targetID int64, content, contentType string) (*model.Message, error)
+	// SendGroup 发送群聊消息，返回消息与需投递的成员 ID 列表。
+	SendGroup(senderID, groupID int64, content, contentType string) (*model.Message, []int64, error)
 }
 
 // encode 序列化服务端消息。

@@ -56,14 +56,17 @@ func main() {
 
 	hub := ws.NewHub()
 	authService := service.NewAuthService(userRepo, jwtSecret)
-	messageService := service.NewMessageService(repo.NewMessageRepo(database), userRepo)
+	groupRepo := repo.NewGroupRepo(database)
+	messageService := service.NewMessageService(repo.NewMessageRepo(database), userRepo, groupRepo)
 	friendService := service.NewFriendService(repo.NewFriendRepo(database), userRepo)
+	groupService := service.NewGroupService(groupRepo)
 
 	handlers := api.NewHandlers(api.Deps{
 		AuthService:    authService,
 		UserRepo:       userRepo,
 		MessageService: messageService,
 		FriendService:  friendService,
+		GroupService:   groupService,
 		Hub:            hub,
 		Secret:         jwtSecret,
 		Log:            log,

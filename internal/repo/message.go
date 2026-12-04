@@ -14,6 +14,8 @@ func NewMessageRepo(database *db.DB) *MessageRepo {
 	return &MessageRepo{db: database}
 }
 
+const messageCols = "id, type, sender_id, target_id, content, content_type, recalled, created_at"
+
 // Insert 插入消息并回填 ID。
 func (r *MessageRepo) Insert(m *model.Message) error {
 	res, err := r.db.Conn().Exec(
@@ -29,7 +31,7 @@ func (r *MessageRepo) Insert(m *model.Message) error {
 
 // ListPrivate 分页查询两人之间的私聊记录（返回正序）。
 func (r *MessageRepo) ListPrivate(a, b int64, before int64, limit int) ([]model.Message, error) {
-	query := "SELECT id, type, sender_id, target_id, content, content_type, recalled, created_at FROM messages WHERE type='private' AND ((sender_id=? AND target_id=?) OR (sender_id=? AND target_id=?))"
+	query := "SELECT " + messageCols + " FROM messages WHERE type='private' AND ((sender_id=? AND target_id=?) OR (sender_id=? AND target_id=?))"
 	args := []any{a, b, b, a}
 	if before > 0 {
 		query += " AND id < ?"
@@ -37,7 +39,23 @@ func (r *MessageRepo) ListPrivate(a, b int64, before int64, limit int) ([]model.
 	}
 	query += " ORDER BY id DESC LIMIT ?"
 	args = append(args, limit)
+	return r.queryMessages(query, args...)
+}
 
+// ListGroup 分页查询群聊记录（返回正序）。
+func (r *MessageRepo) ListGroup(groupID int64, before int64, limit int) ([]model.Message, error) {
+	query := "SELECT " + messageCols + " FROM messages WHERE type='group' AND target_id=?"
+	args := []any{groupID}
+	if before > 0 {
+		query += " AND id < ?"
+		args = append(args, before)
+	}
+	query += " ORDER BY id DESC LIMIT ?"
+	args = append(args, limit)
+	return r.queryMessages(query, args...)
+}
+
+func (r *MessageRepo) queryMessages(query string, args ...any) ([]model.Message, error) {
 	rows, err := r.db.Conn().Query(query, args...)
 	if err != nil {
 		return nil, err
