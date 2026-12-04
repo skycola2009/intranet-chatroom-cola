@@ -3,7 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', redirect: '/login' },
+    { path: '/', redirect: '/chat' },
     {
       path: '/login',
       name: 'login',
@@ -15,6 +15,17 @@ const router = createRouter({
       component: () => import('@/views/ChatView.vue')
     }
   ]
+})
+
+// 路由守卫：未登录跳转登录页，已登录访问登录页跳转聊天页。
+router.beforeEach((to) => {
+  const token = localStorage.getItem('token')
+  if (to.name !== 'login' && !token) {
+    return { name: 'login' }
+  }
+  if (to.name === 'login' && token) {
+    return { name: 'chat' }
+  }
 })
 
 export default router

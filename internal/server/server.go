@@ -8,21 +8,23 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/skycola2009/intranet-chatroom-cola/internal/api"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/config"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/db"
 )
 
 // Server 封装 HTTP 服务器及其依赖。
 type Server struct {
-	cfg  *config.Config
-	log  *slog.Logger
-	db   *db.DB
-	http *http.Server
+	cfg      *config.Config
+	log      *slog.Logger
+	db       *db.DB
+	handlers *api.Handlers
+	http     *http.Server
 }
 
 // New 构造 Server，注册路由与中间件。
-func New(cfg *config.Config, log *slog.Logger, database *db.DB) *Server {
-	s := &Server{cfg: cfg, log: log, db: database}
+func New(cfg *config.Config, log *slog.Logger, database *db.DB, handlers *api.Handlers) *Server {
+	s := &Server{cfg: cfg, log: log, db: database, handlers: handlers}
 
 	mux := http.NewServeMux()
 	s.routes(mux)

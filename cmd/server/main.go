@@ -7,10 +7,13 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/skycola2009/intranet-chatroom-cola/internal/api"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/config"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/db"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/logger"
+	"github.com/skycola2009/intranet-chatroom-cola/internal/repo"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/server"
+	"github.com/skycola2009/intranet-chatroom-cola/internal/service"
 )
 
 func main() {
@@ -42,7 +45,17 @@ func main() {
 	}
 	log.Info("数据库初始化完成", "path", cfg.DBPath)
 
-	srv := server.New(cfg, log, database)
+	// 组装依赖
+	userRepo := repo.NewUserRepo(database)
+	jwtSecret, err := repo.NewSysConfigRepo(database).GetOrCreateJWTSecret()
+	if err != nil {
+		log.Error("初始化 JWT 密钥失败", "err", err)
+		os.Exit(1)
+	}
+	authService := service.NewAuthService(userRepo, jwtSecret)
+	handlers := api.NewHandlers(authService, userRepo, jwtSecret)
+
+	srv := server.New(cfg, log, database, handlers)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

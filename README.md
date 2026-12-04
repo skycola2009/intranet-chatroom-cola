@@ -48,18 +48,22 @@
 ├── cmd/
 │   └── server/           # 主程序入口
 ├── internal/
+│   ├── api/              # HTTP 接口处理
+│   ├── auth/             # JWT 与密码加密
 │   ├── config/           # 配置加载
+│   ├── db/               # 数据库连接、迁移
+│   ├── httpx/            # JSON 响应工具
 │   ├── logger/           # 日志
+│   ├── model/            # 数据模型
+│   ├── repo/             # 数据访问层
 │   ├── server/           # HTTP 服务、路由、中间件
-│   └── db/               # 数据库连接、迁移
+│   └── service/          # 业务逻辑
 ├── frontend/             # Vue 3 前端源码（Vite）
 ├── web/                  # 前端构建产物 + embed 入口
 ├── go.mod / go.sum
 ├── TODO.md               # 项目任务清单
 └── README.md
 ```
-
-> 后续将新增 `internal/api`（接口）、`internal/service`（业务）、`internal/repo`（数据访问）等分层。
 
 ## 开发与构建
 
@@ -107,7 +111,7 @@ pnpm build   # 产物输出到 web/dist，随后 go build 会将其嵌入
 - [x] **Phase 1**：后端骨架（配置 / 日志 / HTTP 服务 / 中间件 / 健康检查 / 优雅启停）
 - [x] **Phase 2**：数据库层（SQLite WAL 接入 + 全量 schema 建表 + 索引）
 - [x] **Phase 3**：前端骨架（Vue3 + Vite + Element Plus + IE 检测 + 单 EXE embed 静态服务）
-- [ ] **Phase 4**：用户与认证
+- [x] **Phase 4**：用户与认证（注册 / 登录 / JWT / bcrypt / 个人信息 / 搜索 + 前端登录对接与路由守卫）
 - [ ] Phase 5~14：见 [TODO.md](TODO.md)
 
 ## 提交规范
