@@ -32,6 +32,13 @@ func (s *AdminService) SetUserStatus(adminID, targetID int64, status string) err
 	if status != "normal" && status != "banned" {
 		return errors.New("状态不合法")
 	}
+	target, err := s.users.GetByID(targetID)
+	if err != nil {
+		return errors.New("用户不存在")
+	}
+	if target.IsSystem {
+		return errors.New("系统超级管理员不可封禁")
+	}
 	if err := s.users.SetStatus(targetID, status); err != nil {
 		return err
 	}
@@ -58,10 +65,36 @@ func (s *AdminService) SetUserRole(adminID, targetID int64, role string) error {
 	if role != "user" && role != "admin" && role != "super_admin" {
 		return errors.New("角色不合法")
 	}
+	target, err := s.users.GetByID(targetID)
+	if err != nil {
+		return errors.New("用户不存在")
+	}
+	if target.IsSystem {
+		return errors.New("系统超级管理员不可调整角色")
+	}
 	if err := s.users.UpdateRole(targetID, role); err != nil {
 		return err
 	}
 	s.log(adminID, "set_role", "user", targetID, role)
+	return nil
+}
+
+// DeleteUser 删除用户（系统超级管理员不可删除）。
+func (s *AdminService) DeleteUser(adminID, targetID int64) error {
+	target, err := s.users.GetByID(targetID)
+	if err != nil {
+		return errors.New("用户不存在")
+	}
+	if target.IsSystem {
+		return errors.New("系统超级管理员不可删除")
+	}
+	if targetID == adminID {
+		return errors.New("不能删除自己")
+	}
+	if err := s.users.DeleteWithCleanup(targetID); err != nil {
+		return err
+	}
+	s.log(adminID, "delete_user", "user", targetID, target.Username)
 	return nil
 }
 

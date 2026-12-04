@@ -1,6 +1,9 @@
 package db
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // migrations 按顺序执行的建表/迁移语句。首次启动时应用全部（幂等）。
 var migrations = []string{
@@ -14,9 +17,14 @@ var migrations = []string{
 		signature TEXT NOT NULL DEFAULT '',
 		role TEXT NOT NULL DEFAULT 'user',
 		status TEXT NOT NULL DEFAULT 'normal',
+		is_system INTEGER NOT NULL DEFAULT 0,
+		last_login_ip TEXT NOT NULL DEFAULT '',
 		created_at INTEGER NOT NULL,
 		updated_at INTEGER NOT NULL
 	)`,
+	// 兼容旧库：补充新增列（新库已存在会报 duplicate column，Migrate 中忽略）
+	`ALTER TABLE users ADD COLUMN is_system INTEGER NOT NULL DEFAULT 0`,
+	`ALTER TABLE users ADD COLUMN last_login_ip TEXT NOT NULL DEFAULT ''`,
 	// 好友关系（双向，唯一约束防重）
 	`CREATE TABLE IF NOT EXISTS friends (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -106,6 +114,10 @@ var migrations = []string{
 func (d *DB) Migrate() error {
 	for i, m := range migrations {
 		if _, err := d.sql.Exec(m); err != nil {
+			// 忽略"列已存在"（旧库补列时重复执行）
+			if strings.Contains(err.Error(), "duplicate column name") {
+				continue
+			}
 			return fmt.Errorf("迁移第 %d 条失败: %w", i+1, err)
 		}
 	}

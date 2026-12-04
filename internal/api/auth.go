@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"net"
 	"net/http"
 	"strings"
 
@@ -65,5 +66,16 @@ func (h *Handlers) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	loginLim.reset(username)
+	// 记录内网登录 IP
+	_ = h.userRepo.UpdateLastLoginIP(u.ID, clientIP(r))
 	httpx.JSON(w, http.StatusOK, map[string]any{"token": token, "user": u})
+}
+
+// clientIP 取客户端内网 IP（去掉端口）。
+func clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
 }

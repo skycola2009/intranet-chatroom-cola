@@ -10,6 +10,8 @@ type User struct {
 	Signature    string `json:"signature"`
 	Role         string `json:"role"`
 	Status       string `json:"status"`
+	IsSystem     bool   `json:"isSystem"`
+	LastLoginIP  string `json:"lastLoginIp"`
 	CreatedAt    int64  `json:"createdAt"`
 	UpdatedAt    int64  `json:"updatedAt"`
 }

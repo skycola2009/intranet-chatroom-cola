@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/skycola2009/intranet-chatroom-cola/internal/httpx"
+	"github.com/skycola2009/intranet-chatroom-cola/internal/model"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/ws"
 )
 
@@ -39,7 +40,28 @@ func (h *Handlers) adminListUsers(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, http.StatusInternalServerError, "服务器错误")
 		return
 	}
-	httpx.JSON(w, http.StatusOK, map[string]any{"items": users, "total": total})
+	online := map[int64]bool{}
+	for _, id := range h.hub.OnlineUserIDs() {
+		online[id] = true
+	}
+	type userItem struct {
+		model.User
+		Online bool `json:"online"`
+	}
+	items := make([]userItem, 0, len(users))
+	for _, u := range users {
+		items = append(items, userItem{User: u, Online: online[u.ID]})
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"items": items, "total": total})
+}
+
+func (h *Handlers) adminDeleteUser(w http.ResponseWriter, r *http.Request) {
+	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err := h.adminService.DeleteUser(userIDFrom(r), id); err != nil {
+		httpx.Error(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
 func (h *Handlers) adminSetUserStatus(w http.ResponseWriter, r *http.Request) {

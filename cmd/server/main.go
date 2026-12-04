@@ -107,14 +107,15 @@ func ensureDirs(cfg *config.Config) error {
 	return nil
 }
 
-// seedAdmin 若不存在超级管理员则创建初始账号。
+// seedAdmin 若不存在超级管理员则创建初始账号；并确保默认 admin 标记为系统账号。
 func seedAdmin(users *repo.UserRepo, password string, log *slog.Logger) error {
 	count, err := users.CountByRole("super_admin")
 	if err != nil {
 		return err
 	}
 	if count > 0 {
-		return nil
+		// 确保默认 admin 被标记为系统账号（旧库升级）
+		return users.SetSystemByUsername("admin")
 	}
 	hash, err := auth.HashPassword(password)
 	if err != nil {
@@ -127,6 +128,7 @@ func seedAdmin(users *repo.UserRepo, password string, log *slog.Logger) error {
 		PasswordHash: hash,
 		Role:         "super_admin",
 		Status:       "normal",
+		IsSystem:     true,
 		CreatedAt:    now,
 		UpdatedAt:    now,
 	}

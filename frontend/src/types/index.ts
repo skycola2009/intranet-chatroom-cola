@@ -6,6 +6,8 @@ export interface User {
   signature: string
   role: string
   status: string
+  isSystem: boolean
+  lastLoginIp: string
   createdAt: number
   updatedAt: number
 }

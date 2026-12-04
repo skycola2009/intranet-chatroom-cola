@@ -68,23 +68,40 @@
         </div>
         <el-table :data="users" border>
           <el-table-column prop="id" label="ID" width="60" />
-          <el-table-column prop="username" label="用户名" />
-          <el-table-column prop="nickname" label="昵称" />
-          <el-table-column prop="role" label="角色" width="110">
-            <template #default="{ row }">{{ roleLabel(row.role) }}</template>
-          </el-table-column>
-          <el-table-column prop="status" label="状态" width="90">
+          <el-table-column label="用户名" min-width="150">
             <template #default="{ row }">
-              <el-tag :type="row.status === 'normal' ? 'success' : 'danger'">{{ row.status === 'normal' ? '正常' : '已封禁' }}</el-tag>
+              <span>{{ row.username }}</span>
+              <el-tag v-if="row.isSystem" size="small" type="warning" class="sys-tag">系统账号</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="280">
+          <el-table-column prop="nickname" label="昵称" min-width="100" />
+          <el-table-column label="角色" width="110">
+            <template #default="{ row }">{{ roleLabel(row.role) }}</template>
+          </el-table-column>
+          <el-table-column label="在线" width="80">
             <template #default="{ row }">
-              <el-button size="small" :type="row.status === 'normal' ? 'warning' : 'success'" @click="toggleStatus(row)">
-                {{ row.status === 'normal' ? '封禁' : '解封' }}
-              </el-button>
-              <el-button size="small" @click="resetPwd(row)">重置密码</el-button>
-              <el-button size="small" @click="setRole(row)">设角色</el-button>
+              <el-tag :type="row.online ? 'success' : 'info'" size="small">{{ row.online ? '在线' : '离线' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="状态" width="90">
+            <template #default="{ row }">
+              <el-tag :type="row.status === 'normal' ? 'success' : 'danger'" size="small">{{ row.status === 'normal' ? '正常' : '已封禁' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="最近登录IP" width="130">
+            <template #default="{ row }">{{ row.lastLoginIp || '—' }}</template>
+          </el-table-column>
+          <el-table-column label="操作" width="340">
+            <template #default="{ row }">
+              <template v-if="!row.isSystem">
+                <el-button size="small" :type="row.status === 'normal' ? 'warning' : 'success'" @click="toggleStatus(row)">
+                  {{ row.status === 'normal' ? '封禁' : '解封' }}
+                </el-button>
+                <el-button size="small" @click="resetPwd(row)">重置密码</el-button>
+                <el-button size="small" @click="setRole(row)">设角色</el-button>
+                <el-button size="small" type="danger" @click="deleteUser(row)">删除</el-button>
+              </template>
+              <span v-else class="sys-hint">系统账号不可操作</span>
             </template>
           </el-table-column>
         </el-table>
@@ -94,11 +111,12 @@
       <template v-else-if="activeTab === 'groups'">
         <el-table :data="groups" border>
           <el-table-column prop="id" label="ID" width="60" />
-          <el-table-column prop="name" label="群名称" />
+          <el-table-column prop="name" label="群名称" min-width="140" />
           <el-table-column prop="ownerId" label="群主ID" width="90" />
           <el-table-column prop="description" label="简介" show-overflow-tooltip />
-          <el-table-column label="操作" width="100">
+          <el-table-column label="操作" width="160">
             <template #default="{ row }">
+              <el-button size="small" @click="openGroupMembers(row)">成员</el-button>
               <el-button size="small" type="danger" @click="disbandGroup(row)">解散</el-button>
             </template>
           </el-table-column>
@@ -143,6 +161,19 @@
         </el-table>
       </template>
     </el-main>
+
+    <!-- 群成员 -->
+    <el-dialog v-model="groupMembersDialog" title="群成员" width="440px">
+      <div v-for="m in groupMembers" :key="m.userId" class="member-row">
+        <UserAvatar :src="m.user?.avatar" :name="m.user?.nickname || m.user?.username" :size="28" />
+        <span class="member-name">{{ m.user?.nickname || m.user?.username }}</span>
+        <el-tag size="small" :type="m.role === 'owner' ? 'danger' : m.role === 'admin' ? 'warning' : 'info'">
+          {{ memberRoleLabel(m.role) }}
+        </el-tag>
+        <el-tag v-if="m.mutedUntil > Date.now() / 1000" size="small" type="warning">已禁言</el-tag>
+      </div>
+      <el-empty v-if="!groupMembers.length" :image-size="40" description="暂无成员" />
+    </el-dialog>
   </el-container>
 </template>
 
@@ -151,29 +182,26 @@ import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as echarts from 'echarts'
-import {
-  BarChart3,
-  Users,
-  MessagesSquare,
-  MessageSquare,
-  ScrollText,
-  ArrowLeft
-} from 'lucide-vue-next'
+import { BarChart3, Users, MessagesSquare, MessageSquare, ScrollText, ArrowLeft } from 'lucide-vue-next'
+import UserAvatar from '@/components/UserAvatar.vue'
 import { useAuthStore } from '@/stores/auth'
+import { listGroupMembersApi } from '@/api/group'
 import {
   adminStatsApi,
   adminListUsersApi,
   adminSetUserStatusApi,
   adminResetPasswordApi,
   adminSetUserRoleApi,
+  adminDeleteUserApi,
   adminListGroupsApi,
   adminDisbandGroupApi,
   adminListMessagesApi,
   adminDeleteMessageApi,
   adminListLogsApi,
-  type AdminStats
+  type AdminStats,
+  type AdminUser
 } from '@/api/admin'
-import type { User, Group, Message, AdminLog } from '@/types'
+import type { Group, Message, AdminLog, GroupMember } from '@/types'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -183,12 +211,14 @@ const chartEl = ref<HTMLElement | null>(null)
 let chart: echarts.ECharts | null = null
 
 const stats = ref<AdminStats>({ users: 0, groups: 0, messages: 0, onlineUsers: 0, messageTrend: [] })
-const users = ref<User[]>([])
+const users = ref<AdminUser[]>([])
 const groups = ref<Group[]>([])
 const messages = ref<Message[]>([])
 const logs = ref<AdminLog[]>([])
 const userKeyword = ref('')
 const msgKeyword = ref('')
+const groupMembersDialog = ref(false)
+const groupMembers = ref<GroupMember[]>([])
 
 onMounted(async () => {
   try {
@@ -225,12 +255,7 @@ function renderChart() {
   chart = echarts.init(chartEl.value)
   chart.setOption({
     backgroundColor: 'transparent',
-    tooltip: {
-      trigger: 'axis',
-      backgroundColor: '#1a1a1a',
-      borderColor: '#2a2a2a',
-      textStyle: { color: '#ffffff' }
-    },
+    tooltip: { trigger: 'axis', backgroundColor: '#1a1a1a', borderColor: '#2a2a2a', textStyle: { color: '#ffffff' } },
     grid: { left: 40, right: 20, top: 20, bottom: 32 },
     xAxis: {
       type: 'category',
@@ -284,14 +309,14 @@ async function loadLogs() {
   logs.value = await adminListLogsApi(50)
 }
 
-async function toggleStatus(row: User) {
+async function toggleStatus(row: AdminUser) {
   const status = row.status === 'normal' ? 'banned' : 'normal'
   await adminSetUserStatusApi(row.id, status)
   ElMessage.success('操作成功')
   await loadUsers()
 }
 
-async function resetPwd(row: User) {
+async function resetPwd(row: AdminUser) {
   const { value } = await ElMessageBox.prompt('请输入新密码（至少 6 位）', `重置 ${row.username} 的密码`, {
     inputType: 'password',
     inputValidator: (v) => (v && v.length >= 6) || '密码至少 6 位'
@@ -300,7 +325,7 @@ async function resetPwd(row: User) {
   ElMessage.success('密码已重置')
 }
 
-async function setRole(row: User) {
+async function setRole(row: AdminUser) {
   const { value } = await ElMessageBox.prompt('输入新角色（user / admin / super_admin）', `设置 ${row.username} 的角色`, {
     inputValue: row.role,
     inputValidator: (v) => ['user', 'admin', 'super_admin'].includes(v) || '角色不合法'
@@ -308,6 +333,22 @@ async function setRole(row: User) {
   await adminSetUserRoleApi(row.id, value)
   ElMessage.success('角色已更新')
   await loadUsers()
+}
+
+async function deleteUser(row: AdminUser) {
+  await ElMessageBox.confirm(
+    `确定删除用户「${row.username}」？会同时清理其好友、群成员、消息等数据，且不可恢复。`,
+    '删除账号',
+    { type: 'warning' }
+  )
+  await adminDeleteUserApi(row.id)
+  ElMessage.success('账号已删除')
+  await loadUsers()
+}
+
+async function openGroupMembers(row: Group) {
+  groupMembers.value = await listGroupMembersApi(row.id)
+  groupMembersDialog.value = true
 }
 
 async function disbandGroup(row: Group) {
@@ -328,13 +369,18 @@ function roleLabel(role: string) {
   return role === 'super_admin' ? '超级管理员' : role === 'admin' ? '管理员' : '普通用户'
 }
 
+function memberRoleLabel(role: string) {
+  return role === 'owner' ? '群主' : role === 'admin' ? '管理员' : '成员'
+}
+
 function actionLabel(action: string) {
   const map: Record<string, string> = {
     set_status: '封禁/解封',
     reset_password: '重置密码',
     set_role: '设置角色',
     disband_group: '解散群',
-    delete_message: '删除消息'
+    delete_message: '删除消息',
+    delete_user: '删除账号'
   }
   return map[action] || action
 }
@@ -432,8 +478,6 @@ function formatTime(ts: number) {
   overflow-y: auto;
   background: var(--bg-canvas);
 }
-
-/* 统计卡片 */
 .stat-cards {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -481,5 +525,22 @@ function formatTime(ts: number) {
   display: flex;
   gap: 8px;
   margin-bottom: 16px;
+}
+.sys-tag {
+  margin-left: 6px;
+}
+.sys-hint {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.member-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  color: var(--text-secondary);
+}
+.member-name {
+  flex: 1;
 }
 </style>

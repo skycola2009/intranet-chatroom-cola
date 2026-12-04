@@ -78,7 +78,7 @@ func (r *FriendRepo) CreateRequest(from, to int64, message string) (int64, error
 func (r *FriendRepo) ListPendingRequests(to int64) ([]model.FriendRequest, error) {
 	rows, err := r.db.Conn().Query(
 		`SELECT fr.id, fr.from_user_id, fr.to_user_id, fr.status, fr.message, fr.created_at,
-		        u.id, u.username, u.nickname, u.avatar, u.signature, u.role, u.status, u.created_at, u.updated_at
+		        u.id, u.username, u.nickname, u.avatar, u.signature, u.role, u.status, u.is_system, u.last_login_ip, u.created_at, u.updated_at
 		 FROM friend_requests fr JOIN users u ON u.id = fr.from_user_id
 		 WHERE fr.to_user_id=? AND fr.status='pending' ORDER BY fr.id DESC`, to,
 	)
@@ -93,7 +93,7 @@ func (r *FriendRepo) ListPendingRequests(to int64) ([]model.FriendRequest, error
 		var u model.User
 		if err := rows.Scan(
 			&req.ID, &req.FromUserID, &req.ToUserID, &req.Status, &req.Message, &req.CreatedAt,
-			&u.ID, &u.Username, &u.Nickname, &u.Avatar, &u.Signature, &u.Role, &u.Status, &u.CreatedAt, &u.UpdatedAt,
+			&u.ID, &u.Username, &u.Nickname, &u.Avatar, &u.Signature, &u.Role, &u.Status, &u.IsSystem, &u.LastLoginIP, &u.CreatedAt, &u.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}

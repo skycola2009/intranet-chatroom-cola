@@ -115,7 +115,7 @@ func (r *GroupRepo) ListMemberIDs(groupID int64) ([]int64, error) {
 func (r *GroupRepo) ListMembers(groupID int64) ([]model.GroupMember, error) {
 	rows, err := r.db.Conn().Query(
 		`SELECT gm.id, gm.group_id, gm.user_id, gm.role, gm.muted_until, gm.joined_at,
-		        u.id, u.username, u.nickname, u.avatar, u.signature, u.role, u.status, u.created_at, u.updated_at
+		        u.id, u.username, u.nickname, u.avatar, u.signature, u.role, u.status, u.is_system, u.last_login_ip, u.created_at, u.updated_at
 		 FROM group_members gm JOIN users u ON u.id = gm.user_id
 		 WHERE gm.group_id=? ORDER BY (gm.role='owner') DESC, (gm.role='admin') DESC, gm.joined_at ASC`,
 		groupID,
@@ -131,7 +131,7 @@ func (r *GroupRepo) ListMembers(groupID int64) ([]model.GroupMember, error) {
 		var u model.User
 		if err := rows.Scan(
 			&m.ID, &m.GroupID, &m.UserID, &m.Role, &m.MutedUntil, &m.JoinedAt,
-			&u.ID, &u.Username, &u.Nickname, &u.Avatar, &u.Signature, &u.Role, &u.Status, &u.CreatedAt, &u.UpdatedAt,
+			&u.ID, &u.Username, &u.Nickname, &u.Avatar, &u.Signature, &u.Role, &u.Status, &u.IsSystem, &u.LastLoginIP, &u.CreatedAt, &u.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}

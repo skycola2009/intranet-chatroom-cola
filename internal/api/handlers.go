@@ -117,6 +117,7 @@ func (h *Handlers) Register(mux *http.ServeMux) {
 	// 管理员后台
 	mux.HandleFunc("GET /api/admin/stats", h.RequireAdmin(h.adminStats))
 	mux.HandleFunc("GET /api/admin/users", h.RequireAdmin(h.adminListUsers))
+	mux.HandleFunc("DELETE /api/admin/users/{id}", h.RequireAdmin(h.adminDeleteUser))
 	mux.HandleFunc("POST /api/admin/users/{id}/status", h.RequireAdmin(h.adminSetUserStatus))
 	mux.HandleFunc("POST /api/admin/users/{id}/password", h.RequireAdmin(h.adminResetPassword))
 	mux.HandleFunc("POST /api/admin/users/{id}/role", h.RequireAdmin(h.adminSetUserRole))
