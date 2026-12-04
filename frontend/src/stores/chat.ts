@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElNotification } from 'element-plus'
 import { ChatSocket } from '@/utils/chat-socket'
 import { useAuthStore } from './auth'
 import {
@@ -13,7 +13,8 @@ import {
 } from '@/api/friend'
 import { privateHistoryApi, groupHistoryApi } from '@/api/message'
 import { listMyGroupsApi, createGroupApi, joinGroupApi, listGroupMembersApi } from '@/api/group'
-import type { User, Message, FriendRequest, Group, ServerMessage } from '@/types'
+import { listNotificationsApi, unreadCountApi, markReadApi, markAllReadApi } from '@/api/notification'
+import type { User, Message, FriendRequest, Group, Notification, ServerMessage } from '@/types'
 
 export const useChatStore = defineStore('chat', () => {
   const auth = useAuthStore()
@@ -29,6 +30,9 @@ export const useChatStore = defineStore('chat', () => {
   const groupMessages = ref<Record<number, Message[]>>({})
   const memberNames = ref<Record<number, Record<number, string>>>({})
   const selectedGroupId = ref<number | null>(null)
+
+  const notifications = ref<Notification[]>([])
+  const unread = ref(0)
 
   const selectedFriend = computed(
     () => friends.value.find((f) => f.id === selectedFriendId.value) || null
@@ -62,6 +66,12 @@ export const useChatStore = defineStore('chat', () => {
       case 'message':
         onIncomingMessage(msg.data as Message)
         break
+      case 'recall':
+        onRecall(msg.data)
+        break
+      case 'notify':
+        onNotify(msg.data as Notification)
+        break
       case 'error':
         ElMessage.error(msg.data?.message || '操作失败')
         break
@@ -84,12 +94,38 @@ export const useChatStore = defineStore('chat', () => {
     }
   }
 
+  function onRecall(d: { id: number; type: string; senderId: number; targetId: number }) {
+    const myId = auth.user?.id
+    if (!myId) return
+    if (d.type === 'private') {
+      const peer = d.senderId === myId ? d.targetId : d.senderId
+      const m = messages.value[peer]?.find((x) => x.id === d.id)
+      if (m) m.recalled = true
+    } else if (d.type === 'group') {
+      const m = groupMessages.value[d.targetId]?.find((x) => x.id === d.id)
+      if (m) m.recalled = true
+    }
+  }
+
+  function onNotify(n: Notification) {
+    notifications.value.unshift(n)
+    unread.value++
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification(n.title, { body: n.content })
+    }
+    ElNotification({ title: n.title, message: n.content, type: 'info' })
+  }
+
   function sendPrivate(to: number, content: string) {
     socket.value?.send({ type: 'private_message', data: { to, content, contentType: 'text' } })
   }
 
-  function sendGroup(groupId: number, content: string) {
-    socket.value?.send({ type: 'group_message', data: { groupId, content, contentType: 'text' } })
+  function sendGroup(groupId: number, content: string, mentions: number[] = []) {
+    socket.value?.send({ type: 'group_message', data: { groupId, content, contentType: 'text', mentions } })
+  }
+
+  function recallMessage(messageId: number) {
+    socket.value?.send({ type: 'recall', data: { messageId } })
   }
 
   async function fetchFriends() {
@@ -102,6 +138,11 @@ export const useChatStore = defineStore('chat', () => {
 
   async function fetchGroups() {
     groups.value = await listMyGroupsApi()
+  }
+
+  async function fetchNotifications() {
+    notifications.value = await listNotificationsApi()
+    unread.value = await unreadCountApi()
   }
 
   async function selectFriend(id: number) {
@@ -162,6 +203,17 @@ export const useChatStore = defineStore('chat', () => {
     ElMessage.success('已加入群')
   }
 
+  async function markRead(id: number) {
+    await markReadApi(id)
+    await fetchNotifications()
+  }
+
+  async function markAllRead() {
+    await markAllReadApi()
+    unread.value = 0
+    notifications.value.forEach((n) => (n.isRead = true))
+  }
+
   return {
     onlineIds,
     friends,
@@ -174,13 +226,17 @@ export const useChatStore = defineStore('chat', () => {
     memberNames,
     selectedGroupId,
     selectedGroup,
+    notifications,
+    unread,
     connect,
     disconnect,
     sendPrivate,
     sendGroup,
+    recallMessage,
     fetchFriends,
     fetchRequests,
     fetchGroups,
+    fetchNotifications,
     selectFriend,
     selectGroup,
     sendFriendRequest,
@@ -188,6 +244,8 @@ export const useChatStore = defineStore('chat', () => {
     rejectFriend,
     deleteFriend,
     createGroup,
-    joinGroup
+    joinGroup,
+    markRead,
+    markAllRead
   }
 })

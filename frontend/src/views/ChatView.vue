@@ -3,7 +3,26 @@
     <el-aside width="260px" class="sidebar">
       <div class="sidebar-header">
         <span class="me">{{ auth.user?.nickname || auth.user?.username }}</span>
-        <el-button size="small" text @click="onLogout">退出</el-button>
+        <span class="header-actions">
+          <el-popover placement="bottom" :width="320" trigger="click">
+            <template #reference>
+              <el-badge :value="chat.unread" :hidden="chat.unread === 0" class="notif-badge">
+                <el-button size="small" text>🔔</el-button>
+              </el-badge>
+            </template>
+            <div class="notif-header">
+              <span>通知</span>
+              <el-button size="small" text type="primary" @click="chat.markAllRead()">全部已读</el-button>
+            </div>
+            <div v-for="n in chat.notifications" :key="n.id" class="notif-item" @click="chat.markRead(n.id)">
+              <div class="notif-title">{{ n.title }}</div>
+              <div class="notif-content">{{ n.content }}</div>
+              <div class="notif-time">{{ formatTime(n.createdAt) }}</div>
+            </div>
+            <el-empty v-if="!chat.notifications.length" :image-size="40" description="暂无通知" />
+          </el-popover>
+          <el-button size="small" text @click="onLogout">退出</el-button>
+        </span>
       </div>
 
       <el-tabs v-model="activeTab" class="sidebar-tabs">
@@ -84,7 +103,10 @@
               <div v-if="m.recalled" class="recalled">消息已撤回</div>
               <template v-else>{{ m.content }}</template>
             </div>
-            <div class="time">{{ formatTime(m.createdAt) }}</div>
+            <div class="msg-meta">
+              <el-button v-if="canRecall(m)" size="small" text class="recall-btn" @click="doRecall(m)">撤回</el-button>
+              <span class="time">{{ formatTime(m.createdAt) }}</span>
+            </div>
           </div>
         </div>
         <div class="input-area">
@@ -112,11 +134,25 @@
               <div v-if="m.recalled" class="recalled">消息已撤回</div>
               <template v-else>{{ m.content }}</template>
             </div>
-            <div class="time">{{ formatTime(m.createdAt) }}</div>
+            <div class="msg-meta">
+              <el-button v-if="canRecall(m)" size="small" text class="recall-btn" @click="doRecall(m)">撤回</el-button>
+              <span class="time">{{ formatTime(m.createdAt) }}</span>
+            </div>
           </div>
         </div>
         <div class="input-area">
-          <el-input v-model="groupDraft" placeholder="输入消息，回车发送" @keyup.enter="sendGroup" />
+          <el-popover v-model:visible="mentionVisible" placement="top" :width="200" trigger="click">
+            <template #reference>
+              <el-button @click="mentionVisible = !mentionVisible">@</el-button>
+            </template>
+            <div class="mention-list">
+              <div v-for="(name, uid) in currentMembers" :key="uid" class="mention-item" @click="pickMention(Number(uid), name)">
+                {{ name }}
+              </div>
+              <el-empty v-if="!Object.keys(currentMembers).length" :image-size="40" description="无成员" />
+            </div>
+          </el-popover>
+          <el-input v-model="groupDraft" placeholder="输入消息，@提及成员" @keyup.enter="sendGroup" />
           <el-button type="primary" @click="sendGroup">发送</el-button>
         </div>
       </template>
@@ -181,14 +217,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 import { searchUsersApi } from '@/api/user'
 import { searchGroupsApi, listGroupMembersApi, kickMemberApi, muteMemberApi, setGroupAdminApi } from '@/api/group'
-import type { User, Group, GroupMember } from '@/types'
+import type { User, Group, GroupMember, Message } from '@/types'
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -197,6 +233,8 @@ const chat = useChatStore()
 const activeTab = ref('friends')
 const draft = ref('')
 const groupDraft = ref('')
+const groupMentions = ref<number[]>([])
+const mentionVisible = ref(false)
 const msgListEl = ref<HTMLElement | null>(null)
 const groupMsgEl = ref<HTMLElement | null>(null)
 
@@ -218,14 +256,22 @@ const membersDialog = ref(false)
 const members = ref<GroupMember[]>([])
 const myRole = ref('')
 
+const currentMembers = computed(() => {
+  const g = chat.selectedGroup
+  return g ? chat.memberNames[g.id] || {} : {}
+})
+
 onMounted(async () => {
   try {
     await auth.fetchMe()
   } catch {
     // 拦截器已处理
   }
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission()
+  }
   chat.connect()
-  await Promise.all([chat.fetchFriends(), chat.fetchRequests(), chat.fetchGroups()])
+  await Promise.all([chat.fetchFriends(), chat.fetchRequests(), chat.fetchGroups(), chat.fetchNotifications()])
 })
 
 watch(
@@ -262,8 +308,23 @@ function sendGroup() {
   const content = groupDraft.value.trim()
   const target = chat.selectedGroupId
   if (!content || !target) return
-  chat.sendGroup(target, content)
+  chat.sendGroup(target, content, groupMentions.value)
   groupDraft.value = ''
+  groupMentions.value = []
+}
+
+function pickMention(uid: number, name: string) {
+  groupDraft.value += '@' + name + ' '
+  if (!groupMentions.value.includes(uid)) groupMentions.value.push(uid)
+  mentionVisible.value = false
+}
+
+function canRecall(m: Message): boolean {
+  return m.senderId === auth.user?.id && !m.recalled && Date.now() / 1000 - m.createdAt < 120
+}
+
+function doRecall(m: Message) {
+  chat.recallMessage(m.id)
 }
 
 function onLogout() {
@@ -412,11 +473,41 @@ function formatTime(ts: number) {
 .me {
   font-weight: 600;
 }
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.notif-badge {
+  margin-right: 8px;
+}
+.notif-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e4e7ed;
+  margin-bottom: 8px;
+}
+.notif-item {
+  padding: 8px 0;
+  border-bottom: 1px solid #f0f0f0;
+  cursor: pointer;
+}
+.notif-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+.notif-content {
+  font-size: 12px;
+  color: #606266;
+}
+.notif-time {
+  font-size: 11px;
+  color: #c0c4cc;
+}
 .sidebar-tabs {
   flex: 1;
-  overflow-y: auto;
-}
-.sidebar-tabs :deep(.el-tabs__content) {
   overflow-y: auto;
 }
 .section {
@@ -537,16 +628,36 @@ function formatTime(ts: number) {
   color: #909399;
   font-style: italic;
 }
+.msg-meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}
+.recall-btn {
+  font-size: 11px;
+}
 .time {
   font-size: 11px;
   color: #c0c4cc;
-  margin-top: 2px;
 }
 .input-area {
   display: flex;
   gap: 8px;
   padding: 12px 16px;
   border-top: 1px solid #e4e7ed;
+}
+.mention-list {
+  max-height: 200px;
+  overflow-y: auto;
+}
+.mention-item {
+  padding: 6px 8px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.mention-item:hover {
+  background: #f5f7fa;
 }
 .chat-empty {
   margin: auto;

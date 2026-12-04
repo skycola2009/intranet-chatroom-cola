@@ -51,6 +51,17 @@ export interface GroupMember {
   user?: User
 }
 
+export interface Notification {
+  id: number
+  userId: number
+  type: string
+  title: string
+  content: string
+  refId: number
+  isRead: boolean
+  createdAt: number
+}
+
 // WebSocket 服务端消息
 export interface ServerMessage {
   type: string
