@@ -4,6 +4,7 @@
       <div class="sidebar-header">
         <span class="me">{{ auth.user?.nickname || auth.user?.username }}</span>
         <span class="header-actions">
+          <el-button v-if="isAdmin" size="small" text type="primary" @click="router.push({ name: 'admin' })">后台</el-button>
           <el-popover placement="bottom" :width="320" trigger="click">
             <template #reference>
               <el-badge :value="chat.unread" :hidden="chat.unread === 0" class="notif-badge">
@@ -260,6 +261,8 @@ const currentMembers = computed(() => {
   const g = chat.selectedGroup
   return g ? chat.memberNames[g.id] || {} : {}
 })
+
+const isAdmin = computed(() => auth.user?.role === 'admin' || auth.user?.role === 'super_admin')
 
 onMounted(async () => {
   try {

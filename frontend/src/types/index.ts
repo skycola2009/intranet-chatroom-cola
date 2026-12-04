@@ -62,6 +62,21 @@ export interface Notification {
   createdAt: number
 }
 
+export interface AdminLog {
+  id: number
+  adminId: number
+  action: string
+  targetType: string
+  targetId: number
+  detail: string
+  createdAt: number
+}
+
+export interface DailyStat {
+  date: string
+  count: number
+}
+
 // WebSocket 服务端消息
 export interface ServerMessage {
   type: string
