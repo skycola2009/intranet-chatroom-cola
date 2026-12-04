@@ -3,6 +3,8 @@
 /server.exe
 /chatroom
 /chatroom.exe
+*.exe~
+*~
 /dist/
 /data/
 *.db
