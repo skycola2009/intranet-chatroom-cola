@@ -22,9 +22,10 @@ type Deps struct {
 	AuthService    *service.AuthService
 	UserRepo       *repo.UserRepo
 	MessageService *service.MessageService
-	FriendService  *service.FriendService
-	GroupService   *service.GroupService
-	Hub            *ws.Hub
+	FriendService       *service.FriendService
+	GroupService        *service.GroupService
+	NotificationService *service.NotificationService
+	Hub                 *ws.Hub
 	Secret         []byte
 	Log            *slog.Logger
 }
@@ -35,8 +36,9 @@ type Handlers struct {
 	userRepo       *repo.UserRepo
 	messageService *service.MessageService
 	friendService  *service.FriendService
-	groupService   *service.GroupService
-	hub            *ws.Hub
+	groupService        *service.GroupService
+	notificationService *service.NotificationService
+	hub                 *ws.Hub
 	secret         []byte
 	log            *slog.Logger
 }
@@ -47,8 +49,9 @@ func NewHandlers(d Deps) *Handlers {
 		userRepo:       d.UserRepo,
 		messageService: d.MessageService,
 		friendService:  d.FriendService,
-		groupService:   d.GroupService,
-		hub:            d.Hub,
+		groupService:        d.GroupService,
+		notificationService: d.NotificationService,
+		hub:                 d.Hub,
 		secret:         d.Secret,
 		log:            d.Log,
 	}
@@ -90,6 +93,12 @@ func (h *Handlers) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/groups/{id}/kick", h.RequireAuth(h.kickGroupMember))
 	mux.HandleFunc("POST /api/groups/{id}/mute", h.RequireAuth(h.muteGroupMember))
 	mux.HandleFunc("POST /api/groups/{id}/announcement", h.RequireAuth(h.setGroupAnnouncement))
+
+	// 通知
+	mux.HandleFunc("GET /api/notifications", h.RequireAuth(h.listNotifications))
+	mux.HandleFunc("GET /api/notifications/unread", h.RequireAuth(h.unreadCount))
+	mux.HandleFunc("POST /api/notifications/read", h.RequireAuth(h.markNotificationRead))
+	mux.HandleFunc("POST /api/notifications/read-all", h.RequireAuth(h.markAllNotificationsRead))
 }
 
 // RequireAuth 鉴权中间件。

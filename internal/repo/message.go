@@ -1,6 +1,8 @@
 package repo
 
 import (
+	"database/sql"
+
 	"github.com/skycola2009/intranet-chatroom-cola/internal/db"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/model"
 )
@@ -26,6 +28,29 @@ func (r *MessageRepo) Insert(m *model.Message) error {
 		return err
 	}
 	m.ID, err = res.LastInsertId()
+	return err
+}
+
+// GetByID 按 ID 查询消息。
+func (r *MessageRepo) GetByID(id int64) (*model.Message, error) {
+	m := &model.Message{}
+	var recalled int
+	err := r.db.Conn().QueryRow("SELECT "+messageCols+" FROM messages WHERE id=?", id).Scan(
+		&m.ID, &m.Type, &m.SenderID, &m.TargetID, &m.Content, &m.ContentType, &recalled, &m.CreatedAt,
+	)
+	if err == sql.ErrNoRows {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	m.Recalled = recalled == 1
+	return m, nil
+}
+
+// MarkRecalled 标记消息已撤回。
+func (r *MessageRepo) MarkRecalled(id int64) error {
+	_, err := r.db.Conn().Exec("UPDATE messages SET recalled=1 WHERE id=?", id)
 	return err
 }
 
@@ -72,7 +97,6 @@ func (r *MessageRepo) queryMessages(query string, args ...any) ([]model.Message,
 		m.Recalled = recalled == 1
 		msgs = append(msgs, m)
 	}
-	// 反转为正序
 	for i, j := 0, len(msgs)-1; i < j; i, j = i+1, j-1 {
 		msgs[i], msgs[j] = msgs[j], msgs[i]
 	}

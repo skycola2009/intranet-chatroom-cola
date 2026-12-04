@@ -100,6 +100,8 @@ func (c *Client) handleMessage(data []byte, dispatcher Dispatcher) {
 		c.handlePrivateMessage(msg.Data, dispatcher)
 	case TypeGroupMsg:
 		c.handleGroupMessage(msg.Data, dispatcher)
+	case TypeRecall:
+		c.handleRecall(msg.Data, dispatcher)
 	}
 }
 
@@ -124,20 +126,44 @@ func (c *Client) handlePrivateMessage(data []byte, dispatcher Dispatcher) {
 
 func (c *Client) handleGroupMessage(data []byte, dispatcher Dispatcher) {
 	var req struct {
-		GroupID     int64  `json:"groupId"`
-		Content     string `json:"content"`
-		ContentType string `json:"contentType"`
+		GroupID     int64   `json:"groupId"`
+		Content     string  `json:"content"`
+		ContentType string  `json:"contentType"`
+		Mentions    []int64 `json:"mentions"`
 	}
 	if err := json.Unmarshal(data, &req); err != nil {
 		return
 	}
-	msg, memberIDs, err := dispatcher.SendGroup(c.userID, req.GroupID, req.Content, req.ContentType)
+	msg, memberIDs, notifs, err := dispatcher.SendGroup(c.userID, req.GroupID, req.Content, req.ContentType, req.Mentions)
 	if err != nil {
 		c.enqueue(encode(ServerMessage{Type: TypeError, Data: map[string]string{"message": err.Error()}}))
 		return
 	}
 	payload := encode(ServerMessage{Type: TypeMessage, Data: msg})
 	for _, id := range memberIDs {
+		c.hub.SendToUser(id, payload)
+	}
+	for _, n := range notifs {
+		c.hub.SendToUser(n.UserID, EncodeNotify(n))
+	}
+}
+
+func (c *Client) handleRecall(data []byte, dispatcher Dispatcher) {
+	var req struct {
+		MessageID int64 `json:"messageId"`
+	}
+	if err := json.Unmarshal(data, &req); err != nil {
+		return
+	}
+	msg, recipients, err := dispatcher.RecallMessage(c.userID, req.MessageID)
+	if err != nil {
+		c.enqueue(encode(ServerMessage{Type: TypeError, Data: map[string]string{"message": err.Error()}}))
+		return
+	}
+	payload := encode(ServerMessage{Type: TypeRecall, Data: map[string]any{
+		"id": msg.ID, "type": msg.Type, "senderId": msg.SenderID, "targetId": msg.TargetID,
+	}})
+	for _, id := range recipients {
 		c.hub.SendToUser(id, payload)
 	}
 }
