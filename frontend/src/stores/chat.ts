@@ -81,6 +81,15 @@ export const useChatStore = defineStore('chat', () => {
       case 'notify':
         onNotify(msg.data as Notification)
         break
+      case 'friend_request':
+        // 收到好友申请，实时刷新申请列表
+        fetchRequests()
+        break
+      case 'friend_update':
+        // 好友关系变化（同意/拒绝/删除），双方实时刷新
+        fetchFriends()
+        fetchRequests()
+        break
       case 'error':
         ElMessage.error(msg.data?.message || '操作失败')
         break

@@ -1,7 +1,13 @@
 package api
 
 import (
+	"fmt"
+	"io"
 	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
 
 	"github.com/skycola2009/intranet-chatroom-cola/internal/httpx"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/repo"
@@ -29,4 +35,53 @@ func (h *Handlers) search(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, users)
+}
+
+// uploadAvatar 上传/更新当前用户头像。
+func (h *Handlers) uploadAvatar(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseMultipartForm(10 << 20); err != nil {
+		httpx.Error(w, http.StatusBadRequest, "上传失败，文件过大")
+		return
+	}
+	file, header, err := r.FormFile("avatar")
+	if err != nil {
+		httpx.Error(w, http.StatusBadRequest, "请选择图片")
+		return
+	}
+	defer file.Close()
+
+	ext := strings.ToLower(filepath.Ext(header.Filename))
+	switch ext {
+	case ".jpg", ".jpeg", ".png", ".gif", ".webp":
+	default:
+		httpx.Error(w, http.StatusBadRequest, "仅支持 jpg/png/gif/webp 图片")
+		return
+	}
+
+	dir := filepath.Join(h.uploadDir, "avatars")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		httpx.Error(w, http.StatusInternalServerError, "保存失败")
+		return
+	}
+	uid := userIDFrom(r)
+	filename := fmt.Sprintf("%d_%d%s", uid, time.Now().UnixNano(), ext)
+	dst := filepath.Join(dir, filename)
+	out, err := os.Create(dst)
+	if err != nil {
+		httpx.Error(w, http.StatusInternalServerError, "保存失败")
+		return
+	}
+	if _, err := io.Copy(out, file); err != nil {
+		out.Close()
+		httpx.Error(w, http.StatusInternalServerError, "保存失败")
+		return
+	}
+	out.Close()
+
+	avatarURL := "/uploads/avatars/" + filename
+	if err := h.userRepo.UpdateAvatar(uid, avatarURL); err != nil {
+		httpx.Error(w, http.StatusInternalServerError, "更新资料失败")
+		return
+	}
+	httpx.JSON(w, http.StatusOK, map[string]any{"avatar": avatarURL})
 }

@@ -4,7 +4,7 @@
     <div class="login-card">
       <div class="brand">
         <div class="brand-mark">
-          <MessageSquare :size="20" :stroke-width="1.5" />
+          <img src="/favicon.ico" alt="logo" class="brand-logo" />
         </div>
         <div class="brand-text">
           <h1 class="brand-title">内网聊天室</h1>
@@ -37,7 +37,6 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { MessageSquare } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
@@ -132,6 +131,12 @@ async function onSubmit() {
   background: rgba(255, 192, 0, 0.06);
   color: var(--gold);
   flex-shrink: 0;
+  overflow: hidden;
+}
+.brand-logo {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
 }
 .brand-title {
   font-size: 20px;

@@ -4,7 +4,9 @@
     <el-aside width="272px" class="sidebar">
       <div class="sidebar-header">
         <div class="me-row">
-          <div class="avatar">{{ initials }}</div>
+          <div class="me-avatar" title="我的资料" @click="openProfile">
+            <UserAvatar :src="auth.user?.avatar" :name="auth.user?.nickname || auth.user?.username" :size="38" />
+          </div>
           <div class="me-info">
             <span class="me-name">{{ auth.user?.nickname || auth.user?.username }}</span>
             <span class="me-status" :class="{ online: chat.connected }">
@@ -65,7 +67,10 @@
               :class="{ active: f.id === chat.selectedFriendId }"
               @click="onSelectFriend(f.id)"
             >
-              <span class="dot" :class="{ online: chat.onlineIds.has(f.id) }"></span>
+              <div class="list-avatar">
+                <UserAvatar :src="f.avatar" :name="f.nickname || f.username" :size="28" />
+                <span class="dot" :class="{ online: chat.onlineIds.has(f.id) }"></span>
+              </div>
               <span class="name">{{ f.nickname || f.username }}</span>
             </div>
             <el-empty v-if="!chat.friends.length" :image-size="40" description="暂无好友" />
@@ -102,7 +107,10 @@
       <template v-if="chat.selectedFriend">
         <div class="chat-header">
           <div class="room-title">
-            <span class="room-dot" :class="{ online: chat.onlineIds.has(chat.selectedFriend.id) }"></span>
+            <div class="list-avatar">
+              <UserAvatar :src="chat.selectedFriend.avatar" :name="chat.selectedFriend.nickname || chat.selectedFriend.username" :size="30" />
+              <span class="dot" :class="{ online: chat.onlineIds.has(chat.selectedFriend.id) }"></span>
+            </div>
             <span class="room-name">{{ chat.selectedFriend.nickname || chat.selectedFriend.username }}</span>
           </div>
           <div class="room-actions">
@@ -121,16 +129,18 @@
               v-for="m in chat.messages[chat.selectedFriend.id] || []"
               :key="m.id"
               class="msg-row"
-              :class="{ mine: m.senderId === auth.user?.id }"
+              :class="{ mine: m.senderId === auth.user?.id, recalled: m.recalled }"
             >
-              <div class="bubble">
-                <div v-if="m.recalled" class="recalled">消息已撤回</div>
-                <template v-else>{{ m.content }}</template>
-              </div>
-              <div class="msg-meta">
-                <el-button v-if="canRecall(m)" size="small" text class="recall-btn" @click="doRecall(m)">撤回</el-button>
-                <span class="time">{{ formatTime(m.createdAt) }}</span>
-              </div>
+              <template v-if="m.recalled">
+                <div class="recall-hint">{{ recallLabel(m) }} 撤回了一条消息</div>
+              </template>
+              <template v-else>
+                <div class="bubble">{{ m.content }}</div>
+                <div class="msg-meta">
+                  <el-button v-if="canRecall(m)" size="small" text class="recall-btn" @click="doRecall(m)">撤回</el-button>
+                  <span class="time">{{ formatTime(m.createdAt) }}</span>
+                </div>
+              </template>
             </div>
             <el-empty v-if="!(chat.messages[chat.selectedFriend.id] || []).length" :image-size="48" description="开始聊天吧" />
           </template>
@@ -170,17 +180,19 @@
               v-for="m in chat.groupMessages[chat.selectedGroup.id] || []"
               :key="m.id"
               class="msg-row"
-              :class="{ mine: m.senderId === auth.user?.id }"
+              :class="{ mine: m.senderId === auth.user?.id, recalled: m.recalled }"
             >
-              <div class="sender">{{ m.senderId === auth.user?.id ? '我' : (chat.memberNames[chat.selectedGroup.id]?.[m.senderId] || '成员') }}</div>
-              <div class="bubble">
-                <div v-if="m.recalled" class="recalled">消息已撤回</div>
-                <template v-else>{{ m.content }}</template>
-              </div>
-              <div class="msg-meta">
-                <el-button v-if="canRecall(m)" size="small" text class="recall-btn" @click="doRecall(m)">撤回</el-button>
-                <span class="time">{{ formatTime(m.createdAt) }}</span>
-              </div>
+              <template v-if="m.recalled">
+                <div class="recall-hint">{{ recallLabel(m) }} 撤回了一条消息</div>
+              </template>
+              <template v-else>
+                <div class="sender">{{ m.senderId === auth.user?.id ? '我' : (chat.memberNames[chat.selectedGroup.id]?.[m.senderId] || '成员') }}</div>
+                <div class="bubble">{{ m.content }}</div>
+                <div class="msg-meta">
+                  <el-button v-if="canRecall(m)" size="small" text class="recall-btn" @click="doRecall(m)">撤回</el-button>
+                  <span class="time">{{ formatTime(m.createdAt) }}</span>
+                </div>
+              </template>
             </div>
             <el-empty v-if="!(chat.groupMessages[chat.selectedGroup.id] || []).length" :image-size="48" description="开始聊天吧" />
           </template>
@@ -264,6 +276,16 @@
         </span>
       </div>
     </el-dialog>
+
+    <!-- 我的资料 -->
+    <el-dialog v-model="profileDialog" title="我的资料" width="360px">
+      <div class="profile-wrap">
+        <UserAvatar :src="auth.user?.avatar" :name="auth.user?.nickname || auth.user?.username" :size="88" />
+        <input ref="fileInput" type="file" accept="image/*" style="display: none" @change="onAvatarFile" />
+        <el-button class="avatar-upload-btn" :loading="uploading" @click="fileInput?.click()">更换头像</el-button>
+        <p class="profile-tip">支持 jpg / png / gif / webp</p>
+      </div>
+    </el-dialog>
   </el-container>
 </template>
 
@@ -274,7 +296,8 @@ import { ElMessage } from 'element-plus'
 import { Bell, Users, Send, Plus, LogOut, Shield } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
-import { searchUsersApi } from '@/api/user'
+import UserAvatar from '@/components/UserAvatar.vue'
+import { searchUsersApi, uploadAvatarApi } from '@/api/user'
 import { searchGroupsApi, listGroupMembersApi, kickMemberApi, muteMemberApi, setGroupAdminApi } from '@/api/group'
 import type { User, Group, GroupMember, Message } from '@/types'
 
@@ -309,10 +332,9 @@ const membersDialog = ref(false)
 const members = ref<GroupMember[]>([])
 const myRole = ref('')
 
-const initials = computed(() => {
-  const n = auth.user?.nickname || auth.user?.username || '?'
-  return n.slice(0, 1).toUpperCase()
-})
+const profileDialog = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
+const uploading = ref(false)
 
 const currentMembers = computed(() => {
   const g = chat.selectedGroup
@@ -411,11 +433,40 @@ function pickMention(uid: number, name: string) {
 }
 
 function canRecall(m: Message): boolean {
-  return m.senderId === auth.user?.id && !m.recalled && Date.now() / 1000 - m.createdAt < 120
+  return m.senderId === auth.user?.id && !m.recalled && Date.now() / 1000 - m.createdAt < 180
+}
+
+function recallLabel(m: Message): string {
+  if (m.senderId === auth.user?.id) return '你'
+  if (chat.selectedFriend) return chat.selectedFriend.nickname || chat.selectedFriend.username
+  if (chat.selectedGroup) return chat.memberNames[chat.selectedGroup.id]?.[m.senderId] || '成员'
+  return '对方'
 }
 
 function doRecall(m: Message) {
   chat.recallMessage(m.id)
+}
+
+function openProfile() {
+  profileDialog.value = true
+}
+
+async function onAvatarFile(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  uploading.value = true
+  try {
+    const avatar = await uploadAvatarApi(file)
+    if (auth.user) auth.user.avatar = avatar
+    ElMessage.success('头像已更新')
+    await auth.fetchMe()
+  } catch {
+    // 拦截器已处理
+  } finally {
+    uploading.value = false
+    input.value = ''
+  }
 }
 
 function onLogout() {
@@ -730,6 +781,36 @@ function formatTime(ts: number) {
   background: var(--gold);
   box-shadow: 0 0 6px rgba(255, 192, 0, 0.5);
 }
+.list-avatar {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+}
+.list-avatar .dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--bg-alt);
+}
+.me-avatar {
+  cursor: pointer;
+}
+.profile-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.avatar-upload-btn {
+  width: 100%;
+}
+.profile-tip {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin: 0;
+}
 .name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -830,9 +911,13 @@ function formatTime(ts: number) {
 .bubble:hover {
   border-color: rgba(255, 192, 0, 0.4);
 }
-.recalled {
+.msg-row.recalled {
+  align-items: center;
+}
+.recall-hint {
+  font-size: 12px;
   color: var(--text-dim);
-  font-style: normal;
+  padding: 4px 0;
 }
 .msg-meta {
   display: flex;

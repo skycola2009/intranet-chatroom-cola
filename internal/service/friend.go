@@ -38,43 +38,49 @@ func (s *FriendService) SendRequest(from, to int64, message string) error {
 	return nil
 }
 
-// AcceptRequest 同意好友申请。
-func (s *FriendService) AcceptRequest(requestID, to int64) error {
+// AcceptRequest 同意好友申请，返回申请者 ID（用于实时通知）。
+func (s *FriendService) AcceptRequest(requestID, to int64) (int64, error) {
 	req, err := s.friends.GetRequest(requestID)
 	if err == repo.ErrNotFound {
-		return errors.New("申请不存在")
+		return 0, errors.New("申请不存在")
 	}
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if req.ToUserID != to {
-		return errors.New("无权处理该申请")
+		return 0, errors.New("无权处理该申请")
 	}
 	if req.Status != "pending" {
-		return errors.New("申请已处理")
+		return 0, errors.New("申请已处理")
 	}
 	if err := s.friends.UpdateRequestStatus(requestID, "accepted"); err != nil {
-		return err
+		return 0, err
 	}
-	return s.friends.AddFriend(req.FromUserID, req.ToUserID)
+	if err := s.friends.AddFriend(req.FromUserID, req.ToUserID); err != nil {
+		return 0, err
+	}
+	return req.FromUserID, nil
 }
 
-// RejectRequest 拒绝好友申请。
-func (s *FriendService) RejectRequest(requestID, to int64) error {
+// RejectRequest 拒绝好友申请，返回申请者 ID（用于实时通知）。
+func (s *FriendService) RejectRequest(requestID, to int64) (int64, error) {
 	req, err := s.friends.GetRequest(requestID)
 	if err == repo.ErrNotFound {
-		return errors.New("申请不存在")
+		return 0, errors.New("申请不存在")
 	}
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if req.ToUserID != to {
-		return errors.New("无权处理该申请")
+		return 0, errors.New("无权处理该申请")
 	}
 	if req.Status != "pending" {
-		return errors.New("申请已处理")
+		return 0, errors.New("申请已处理")
 	}
-	return s.friends.UpdateRequestStatus(requestID, "rejected")
+	if err := s.friends.UpdateRequestStatus(requestID, "rejected"); err != nil {
+		return 0, err
+	}
+	return req.FromUserID, nil
 }
 
 // DeleteFriend 删除好友。

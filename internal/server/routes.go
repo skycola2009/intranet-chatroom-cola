@@ -15,6 +15,9 @@ func (s *Server) routes(mux *http.ServeMux) {
 	// API 路由
 	s.handlers.Register(mux)
 
+	// 上传文件（头像等）
+	mux.Handle("GET /uploads/", http.StripPrefix("/uploads/", http.FileServer(http.Dir(s.cfg.UploadDir))))
+
 	// 前端静态资源（SPA），作为兜底路由，匹配未由其它路由处理的路径。
 	mux.Handle("/", web.Handler())
 }

@@ -80,6 +80,7 @@ func main() {
 		GroupService:        groupService,
 		NotificationService: notificationService,
 		AdminService:        adminService,
+		UploadDir:           cfg.UploadDir,
 		Hub:                 hub,
 		Secret:              jwtSecret,
 		Log:                 log,

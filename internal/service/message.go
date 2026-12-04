@@ -111,7 +111,7 @@ func (s *MessageService) SendGroup(senderID, groupID int64, content, contentType
 	return msg, memberIDs, notifs, nil
 }
 
-// RecallMessage 撤回消息（限时 2 分钟，仅发送者），返回消息与需通知的成员。
+// RecallMessage 撤回消息（限时 3 分钟，仅发送者），返回消息与需通知的成员。
 func (s *MessageService) RecallMessage(userID, messageID int64) (*model.Message, []int64, error) {
 	msg, err := s.messages.GetByID(messageID)
 	if err != nil {
@@ -123,8 +123,8 @@ func (s *MessageService) RecallMessage(userID, messageID int64) (*model.Message,
 	if msg.Recalled {
 		return nil, nil, errors.New("消息已撤回")
 	}
-	if time.Now().Unix()-msg.CreatedAt > 120 {
-		return nil, nil, errors.New("超过 2 分钟，无法撤回")
+	if time.Now().Unix()-msg.CreatedAt > 180 {
+		return nil, nil, errors.New("超过 3 分钟，无法撤回")
 	}
 	if err := s.messages.MarkRecalled(messageID); err != nil {
 		return nil, nil, err

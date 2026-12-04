@@ -2,7 +2,7 @@
   <el-container class="admin-layout">
     <el-aside width="216px" class="admin-aside">
       <div class="admin-brand">
-        <div class="brand-mark"><LayoutDashboard :size="18" :stroke-width="1.5" /></div>
+        <div class="brand-mark"><img src="/favicon.ico" alt="logo" class="brand-logo" /></div>
         <span class="brand-title">管理后台</span>
       </div>
       <el-menu :default-active="activeTab" class="admin-menu" @select="onSelectTab">
@@ -152,7 +152,6 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as echarts from 'echarts'
 import {
-  LayoutDashboard,
   BarChart3,
   Users,
   MessagesSquare,
@@ -375,6 +374,12 @@ function formatTime(ts: number) {
   border: 1px solid rgba(255, 192, 0, 0.3);
   background: rgba(255, 192, 0, 0.06);
   color: var(--gold);
+  overflow: hidden;
+}
+.brand-logo {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
 }
 .brand-title {
   font-size: 15px;

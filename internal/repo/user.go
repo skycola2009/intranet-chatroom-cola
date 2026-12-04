@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/skycola2009/intranet-chatroom-cola/internal/db"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/model"
@@ -23,6 +24,12 @@ func NewUserRepo(database *db.DB) *UserRepo {
 
 const userCols = "id, username, nickname, password_hash, avatar, signature, role, status, created_at, updated_at"
 const publicUserCols = "id, username, nickname, avatar, signature, role, status, created_at, updated_at"
+
+// UpdateAvatar 更新用户头像。
+func (r *UserRepo) UpdateAvatar(id int64, avatar string) error {
+	_, err := r.db.Conn().Exec("UPDATE users SET avatar=?, updated_at=? WHERE id=?", avatar, time.Now().Unix(), id)
+	return err
+}
 
 // Create 插入用户并回填自增 ID。
 func (r *UserRepo) Create(u *model.User) error {

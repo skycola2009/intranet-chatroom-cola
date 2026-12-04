@@ -8,16 +8,18 @@ import (
 
 // 消息类型常量
 const (
-	TypePing       = "ping"
-	TypePong       = "pong"
-	TypePresence   = "presence"
-	TypeOnlineList = "online_list"
-	TypePrivateMsg = "private_message"
-	TypeGroupMsg   = "group_message"
-	TypeMessage    = "message"
-	TypeRecall     = "recall"
-	TypeNotify     = "notify"
-	TypeError      = "error"
+	TypePing          = "ping"
+	TypePong          = "pong"
+	TypePresence      = "presence"
+	TypeOnlineList    = "online_list"
+	TypePrivateMsg    = "private_message"
+	TypeGroupMsg      = "group_message"
+	TypeMessage       = "message"
+	TypeRecall        = "recall"
+	TypeNotify        = "notify"
+	TypeFriendRequest = "friend_request"
+	TypeFriendUpdate  = "friend_update"
+	TypeError         = "error"
 )
 
 // ClientMessage 客户端发送的消息。
@@ -50,4 +52,9 @@ func encode(msg ServerMessage) []byte {
 // EncodeNotify 序列化通知推送消息。
 func EncodeNotify(n *model.Notification) []byte {
 	return encode(ServerMessage{Type: TypeNotify, Data: n})
+}
+
+// EncodeEvent 序列化通用事件推送消息。
+func EncodeEvent(typ string, data any) []byte {
+	return encode(ServerMessage{Type: typ, Data: data})
 }

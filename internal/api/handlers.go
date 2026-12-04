@@ -29,6 +29,7 @@ type Deps struct {
 	GroupService       *service.GroupService
 	NotificationService *service.NotificationService
 	AdminService       *service.AdminService
+	UploadDir          string
 	Hub                *ws.Hub
 	Secret             []byte
 	Log                *slog.Logger
@@ -43,6 +44,7 @@ type Handlers struct {
 	groupService       *service.GroupService
 	notificationService *service.NotificationService
 	adminService       *service.AdminService
+	uploadDir          string
 	hub                *ws.Hub
 	secret             []byte
 	log                *slog.Logger
@@ -57,6 +59,7 @@ func NewHandlers(d Deps) *Handlers {
 		groupService:       d.GroupService,
 		notificationService: d.NotificationService,
 		adminService:       d.AdminService,
+		uploadDir:          d.UploadDir,
 		hub:                d.Hub,
 		secret:             d.Secret,
 		log:                d.Log,
@@ -76,6 +79,7 @@ func (h *Handlers) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/users/me", h.RequireAuth(h.me))
 	mux.HandleFunc("GET /api/users/search", h.RequireAuth(h.search))
 	mux.HandleFunc("GET /api/users/online", h.RequireAuth(h.onlineUsers))
+	mux.HandleFunc("POST /api/users/avatar", h.RequireAuth(h.uploadAvatar))
 	mux.HandleFunc("GET /api/messages/private", h.RequireAuth(h.privateHistory))
 	mux.HandleFunc("GET /api/messages/group", h.RequireAuth(h.groupHistory))
 
