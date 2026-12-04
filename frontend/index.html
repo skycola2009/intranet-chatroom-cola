@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <title>内网聊天室</title>
     <script>
       // IE 浏览器检测：IE 不支持 ES Module，Vue 应用本身不会加载，
@@ -11,10 +12,10 @@
         if (/MSIE|Trident/.test(navigator.userAgent)) {
           document.addEventListener('DOMContentLoaded', function () {
             document.body.innerHTML =
-              '<div style="font-family:Microsoft YaHei,sans-serif;text-align:center;padding-top:15vh;">' +
-              '<h1 style="font-size:26px;color:#303133;">请更换浏览器访问</h1>' +
-              '<p style="font-size:16px;color:#666;">本站不支持 Internet Explorer，' +
-              '请使用 <b>Microsoft Edge</b> 或 <b>Google Chrome</b> 浏览器打开。</p>' +
+              '<div style="font-family:Microsoft YaHei,sans-serif;text-align:center;padding-top:15vh;background:#000;color:#fff;min-height:100vh;margin:0;">' +
+              '<h1 style="font-size:26px;color:#ffc000;">请更换浏览器访问</h1>' +
+              '<p style="font-size:16px;color:#b8b8b8;">本站不支持 Internet Explorer，' +
+              '请使用 <b style="color:#ffc000;">Microsoft Edge</b> 或 <b style="color:#ffc000;">Google Chrome</b> 浏览器打开。</p>' +
               '</div>';
           });
         }

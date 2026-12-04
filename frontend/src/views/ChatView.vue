@@ -1,19 +1,31 @@
 <template>
   <el-container class="chat-layout">
-    <el-aside width="260px" class="sidebar">
+    <!-- 侧栏：实色 #0a0a0a -->
+    <el-aside width="272px" class="sidebar">
       <div class="sidebar-header">
-        <span class="me">{{ auth.user?.nickname || auth.user?.username }}</span>
-        <span class="header-actions">
-          <el-button v-if="isAdmin" size="small" text type="primary" @click="router.push({ name: 'admin' })">后台</el-button>
-          <el-popover placement="bottom" :width="320" trigger="click">
+        <div class="me-row">
+          <div class="avatar">{{ initials }}</div>
+          <div class="me-info">
+            <span class="me-name">{{ auth.user?.nickname || auth.user?.username }}</span>
+            <span class="me-status" :class="{ online: chat.connected }">
+              <span class="dot" :class="{ online: chat.connected }"></span>
+              {{ chat.connected ? '在线' : '重连中' }}
+            </span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <el-button v-if="isAdmin" size="small" text @click="router.push({ name: 'admin' })" title="后台">
+            <Shield :size="16" :stroke-width="1.5" />
+          </el-button>
+          <el-popover placement="bottom-end" :width="320" trigger="click">
             <template #reference>
               <el-badge :value="chat.unread" :hidden="chat.unread === 0" class="notif-badge">
-                <el-button size="small" text><el-icon :size="18"><Bell /></el-icon></el-button>
+                <el-button size="small" text title="通知"><Bell :size="16" :stroke-width="1.5" /></el-button>
               </el-badge>
             </template>
             <div class="notif-header">
               <span>通知</span>
-              <el-button size="small" text type="primary" @click="chat.markAllRead()">全部已读</el-button>
+              <el-button size="small" text @click="chat.markAllRead()">全部已读</el-button>
             </div>
             <div v-for="n in chat.notifications" :key="n.id" class="notif-item" @click="chat.markRead(n.id)">
               <div class="notif-title">{{ n.title }}</div>
@@ -22,8 +34,8 @@
             </div>
             <el-empty v-if="!chat.notifications.length" :image-size="40" description="暂无通知" />
           </el-popover>
-          <el-button size="small" text @click="onLogout">退出</el-button>
-        </span>
+          <el-button size="small" text title="退出" @click="onLogout"><LogOut :size="16" :stroke-width="1.5" /></el-button>
+        </div>
       </div>
 
       <el-tabs v-model="activeTab" class="sidebar-tabs">
@@ -31,7 +43,7 @@
           <div class="section">
             <div class="section-title">
               <span>好友申请</span>
-              <el-badge v-if="chat.requests.length" :value="chat.requests.length" class="req-badge" />
+              <span v-if="chat.requests.length" class="count-badge">{{ chat.requests.length }}</span>
             </div>
             <div v-for="r in chat.requests" :key="r.id" class="request-item">
               <span class="req-name">{{ r.fromUser?.nickname || r.fromUser?.username }}</span>
@@ -44,14 +56,14 @@
           <div class="section">
             <div class="section-title">
               <span>好友</span>
-              <el-button size="small" text type="primary" @click="openAddDialog">添加</el-button>
+              <el-button size="small" text @click="openAddDialog"><Plus :size="14" :stroke-width="1.5" /></el-button>
             </div>
             <div
               v-for="f in chat.friends"
               :key="f.id"
               class="list-item"
               :class="{ active: f.id === chat.selectedFriendId }"
-              @click="chat.selectFriend(f.id)"
+              @click="onSelectFriend(f.id)"
             >
               <span class="dot" :class="{ online: chat.onlineIds.has(f.id) }"></span>
               <span class="name">{{ f.nickname || f.username }}</span>
@@ -65,8 +77,8 @@
             <div class="section-title">
               <span>我的群组</span>
               <span class="group-actions">
-                <el-button size="small" text type="primary" @click="createGroupDialog = true">建群</el-button>
-                <el-button size="small" text type="primary" @click="openJoinGroup">加群</el-button>
+                <el-button size="small" text @click="createGroupDialog = true">建群</el-button>
+                <el-button size="small" text @click="openJoinGroup">加群</el-button>
               </span>
             </div>
             <div
@@ -74,9 +86,9 @@
               :key="g.id"
               class="list-item"
               :class="{ active: g.id === chat.selectedGroupId }"
-              @click="chat.selectGroup(g.id)"
+              @click="onSelectGroup(g.id)"
             >
-              <el-icon class="group-icon" :size="16"><ChatDotRound /></el-icon>
+              <Users :size="16" :stroke-width="1.5" class="list-icon" />
               <span class="name">{{ g.name }}</span>
             </div>
             <el-empty v-if="!chat.groups.length" :image-size="40" description="暂无群组" />
@@ -86,75 +98,113 @@
     </el-aside>
 
     <el-main class="chat-main">
-      <!-- 私聊窗口 -->
+      <!-- 私聊 -->
       <template v-if="chat.selectedFriend">
         <div class="chat-header">
-          <span class="dot" :class="{ online: chat.onlineIds.has(chat.selectedFriend.id) }"></span>
-          <span class="name">{{ chat.selectedFriend.nickname || chat.selectedFriend.username }}</span>
-          <el-button size="small" text type="danger" @click="onDeleteFriend">删除好友</el-button>
-        </div>
-        <div ref="msgListEl" class="messages">
-          <div
-            v-for="m in chat.messages[chat.selectedFriend.id] || []"
-            :key="m.id"
-            class="msg-row"
-            :class="{ mine: m.senderId === auth.user?.id }"
-          >
-            <div class="bubble">
-              <div v-if="m.recalled" class="recalled">消息已撤回</div>
-              <template v-else>{{ m.content }}</template>
-            </div>
-            <div class="msg-meta">
-              <el-button v-if="canRecall(m)" size="small" text class="recall-btn" @click="doRecall(m)">撤回</el-button>
-              <span class="time">{{ formatTime(m.createdAt) }}</span>
-            </div>
+          <div class="room-title">
+            <span class="room-dot" :class="{ online: chat.onlineIds.has(chat.selectedFriend.id) }"></span>
+            <span class="room-name">{{ chat.selectedFriend.nickname || chat.selectedFriend.username }}</span>
+          </div>
+          <div class="room-actions">
+            <el-button size="small" text @click="onDeleteFriend">删除好友</el-button>
           </div>
         </div>
-        <div class="input-area">
-          <el-input v-model="draft" placeholder="输入消息" @keyup.enter="sendFriend" />
-          <el-button type="primary" @click="sendFriend">发送</el-button>
+
+        <div ref="msgListEl" class="messages" @scroll="onScroll">
+          <div v-if="loadingHistory" class="skeleton-wrap">
+            <div v-for="i in 4" :key="i" class="skeleton-row">
+              <div class="skeleton-bubble" :class="{ mine: i % 2 === 0 }"></div>
+            </div>
+          </div>
+          <template v-else>
+            <div
+              v-for="m in chat.messages[chat.selectedFriend.id] || []"
+              :key="m.id"
+              class="msg-row"
+              :class="{ mine: m.senderId === auth.user?.id }"
+            >
+              <div class="bubble">
+                <div v-if="m.recalled" class="recalled">消息已撤回</div>
+                <template v-else>{{ m.content }}</template>
+              </div>
+              <div class="msg-meta">
+                <el-button v-if="canRecall(m)" size="small" text class="recall-btn" @click="doRecall(m)">撤回</el-button>
+                <span class="time">{{ formatTime(m.createdAt) }}</span>
+              </div>
+            </div>
+            <el-empty v-if="!(chat.messages[chat.selectedFriend.id] || []).length" :image-size="48" description="开始聊天吧" />
+          </template>
+        </div>
+
+        <div class="composer">
+          <div class="input-glass">
+            <el-input v-model="draft" placeholder="输入消息" @keyup.enter="sendFriend" />
+            <el-button type="primary" class="send-btn" @click="sendFriend">
+              <Send :size="16" :stroke-width="1.8" />
+              <span class="send-text">发送</span>
+            </el-button>
+          </div>
         </div>
       </template>
 
-      <!-- 群聊窗口 -->
+      <!-- 群聊 -->
       <template v-else-if="chat.selectedGroup">
         <div class="chat-header">
-          <el-icon class="group-icon" :size="16"><ChatDotRound /></el-icon>
-          <span class="name">{{ chat.selectedGroup.name }}</span>
-          <el-button size="small" text type="primary" @click="openMembers">成员</el-button>
-        </div>
-        <div ref="groupMsgEl" class="messages">
-          <div
-            v-for="m in chat.groupMessages[chat.selectedGroup.id] || []"
-            :key="m.id"
-            class="msg-row"
-            :class="{ mine: m.senderId === auth.user?.id }"
-          >
-            <div class="sender">{{ m.senderId === auth.user?.id ? '我' : (chat.memberNames[chat.selectedGroup.id]?.[m.senderId] || '成员') }}</div>
-            <div class="bubble">
-              <div v-if="m.recalled" class="recalled">消息已撤回</div>
-              <template v-else>{{ m.content }}</template>
-            </div>
-            <div class="msg-meta">
-              <el-button v-if="canRecall(m)" size="small" text class="recall-btn" @click="doRecall(m)">撤回</el-button>
-              <span class="time">{{ formatTime(m.createdAt) }}</span>
-            </div>
+          <div class="room-title">
+            <Users :size="18" :stroke-width="1.5" class="room-icon" />
+            <span class="room-name">{{ chat.selectedGroup.name }}</span>
+          </div>
+          <div class="room-actions">
+            <el-button size="small" text @click="openMembers">成员</el-button>
           </div>
         </div>
-        <div class="input-area">
-          <el-popover v-model:visible="mentionVisible" placement="top" :width="200" trigger="click">
-            <template #reference>
-              <el-button @click="mentionVisible = !mentionVisible">@</el-button>
-            </template>
-            <div class="mention-list">
-              <div v-for="(name, uid) in currentMembers" :key="uid" class="mention-item" @click="pickMention(Number(uid), name)">
-                {{ name }}
-              </div>
-              <el-empty v-if="!Object.keys(currentMembers).length" :image-size="40" description="无成员" />
+
+        <div ref="groupMsgEl" class="messages" @scroll="onScroll">
+          <div v-if="loadingHistory" class="skeleton-wrap">
+            <div v-for="i in 4" :key="i" class="skeleton-row">
+              <div class="skeleton-bubble" :class="{ mine: i % 2 === 0 }"></div>
             </div>
-          </el-popover>
-          <el-input v-model="groupDraft" placeholder="输入消息" @keyup.enter="sendGroup" />
-          <el-button type="primary" @click="sendGroup">发送</el-button>
+          </div>
+          <template v-else>
+            <div
+              v-for="m in chat.groupMessages[chat.selectedGroup.id] || []"
+              :key="m.id"
+              class="msg-row"
+              :class="{ mine: m.senderId === auth.user?.id }"
+            >
+              <div class="sender">{{ m.senderId === auth.user?.id ? '我' : (chat.memberNames[chat.selectedGroup.id]?.[m.senderId] || '成员') }}</div>
+              <div class="bubble">
+                <div v-if="m.recalled" class="recalled">消息已撤回</div>
+                <template v-else>{{ m.content }}</template>
+              </div>
+              <div class="msg-meta">
+                <el-button v-if="canRecall(m)" size="small" text class="recall-btn" @click="doRecall(m)">撤回</el-button>
+                <span class="time">{{ formatTime(m.createdAt) }}</span>
+              </div>
+            </div>
+            <el-empty v-if="!(chat.groupMessages[chat.selectedGroup.id] || []).length" :image-size="48" description="开始聊天吧" />
+          </template>
+        </div>
+
+        <div class="composer">
+          <div class="input-glass">
+            <el-popover v-model:visible="mentionVisible" placement="top-start" :width="200" trigger="click">
+              <template #reference>
+                <el-button class="at-btn" @click="mentionVisible = !mentionVisible">@</el-button>
+              </template>
+              <div class="mention-list">
+                <div v-for="(name, uid) in currentMembers" :key="uid" class="mention-item" @click="pickMention(Number(uid), name)">
+                  {{ name }}
+                </div>
+                <el-empty v-if="!Object.keys(currentMembers).length" :image-size="40" description="无成员" />
+              </div>
+            </el-popover>
+            <el-input v-model="groupDraft" placeholder="输入消息，@提及成员" @keyup.enter="sendGroup" />
+            <el-button type="primary" class="send-btn" @click="sendGroup">
+              <Send :size="16" :stroke-width="1.8" />
+              <span class="send-text">发送</span>
+            </el-button>
+          </div>
         </div>
       </template>
 
@@ -182,7 +232,7 @@
         <el-form-item label="群简介">
           <el-input v-model="groupDesc" placeholder="可选" />
         </el-form-item>
-        <el-button type="primary" style="width: 100%" @click="onCreateGroup">创建</el-button>
+        <el-button type="primary" class="dialog-submit" @click="onCreateGroup">创建</el-button>
       </el-form>
     </el-dialog>
 
@@ -199,17 +249,17 @@
     </el-dialog>
 
     <!-- 群成员 -->
-    <el-dialog v-model="membersDialog" title="群成员" width="420px">
+    <el-dialog v-model="membersDialog" title="群成员" width="440px">
       <div v-for="m in members" :key="m.userId" class="member-item">
         <span class="name">{{ m.user?.nickname || m.user?.username }}</span>
         <el-tag size="small" :type="roleTagType(m.role)">{{ roleLabel(m.role) }}</el-tag>
         <el-tag v-if="isMuted(m)" size="small" type="warning">已禁言</el-tag>
         <span class="member-actions">
-          <el-button v-if="canSetAdmin(m)" size="small" text type="primary" @click="toggleAdmin(m)">
+          <el-button v-if="canSetAdmin(m)" size="small" text @click="toggleAdmin(m)">
             {{ m.role === 'admin' ? '取消管理' : '设管理' }}
           </el-button>
           <el-button v-if="canManage(m)" size="small" text @click="muteMember(m, 600)">禁言10分</el-button>
-          <el-button v-if="canManage(m)" size="small" text type="warning" @click="muteMember(m, 0)">永久禁言</el-button>
+          <el-button v-if="canManage(m)" size="small" text @click="muteMember(m, 0)">永久禁言</el-button>
           <el-button v-if="canManage(m)" size="small" text type="danger" @click="kickMember(m)">踢出</el-button>
         </span>
       </div>
@@ -221,7 +271,7 @@
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Bell, ChatDotRound } from '@element-plus/icons-vue'
+import { Bell, Users, Send, Plus, LogOut, Shield } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 import { searchUsersApi } from '@/api/user'
@@ -239,6 +289,7 @@ const groupMentions = ref<number[]>([])
 const mentionVisible = ref(false)
 const msgListEl = ref<HTMLElement | null>(null)
 const groupMsgEl = ref<HTMLElement | null>(null)
+const loadingHistory = ref(false)
 
 const addDialog = ref(false)
 const searchKeyword = ref('')
@@ -257,6 +308,11 @@ const groupSearched = ref(false)
 const membersDialog = ref(false)
 const members = ref<GroupMember[]>([])
 const myRole = ref('')
+
+const initials = computed(() => {
+  const n = auth.user?.nickname || auth.user?.username || '?'
+  return n.slice(0, 1).toUpperCase()
+})
 
 const currentMembers = computed(() => {
   const g = chat.selectedGroup
@@ -278,6 +334,7 @@ onMounted(async () => {
   await Promise.all([chat.fetchFriends(), chat.fetchRequests(), chat.fetchGroups(), chat.fetchNotifications()])
 })
 
+// 平滑滚动到底部（新消息 & 切换会话）
 watch(
   () => {
     const id = chat.selectedFriendId
@@ -285,7 +342,7 @@ watch(
   },
   async () => {
     await nextTick()
-    msgListEl.value?.scrollTo({ top: msgListEl.value.scrollHeight })
+    scrollToBottom(msgListEl.value)
   }
 )
 
@@ -296,9 +353,39 @@ watch(
   },
   async () => {
     await nextTick()
-    groupMsgEl.value?.scrollTo({ top: groupMsgEl.value.scrollHeight })
+    scrollToBottom(groupMsgEl.value)
   }
 )
+
+function scrollToBottom(el: HTMLElement | null) {
+  el?.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+}
+
+function onScroll() {
+  // 预留：向上滚动分页加载历史消息
+}
+
+async function onSelectFriend(id: number) {
+  loadingHistory.value = true
+  try {
+    await chat.selectFriend(id)
+  } finally {
+    loadingHistory.value = false
+    await nextTick()
+    scrollToBottom(msgListEl.value)
+  }
+}
+
+async function onSelectGroup(id: number) {
+  loadingHistory.value = true
+  try {
+    await chat.selectGroup(id)
+  } finally {
+    loadingHistory.value = false
+    await nextTick()
+    scrollToBottom(groupMsgEl.value)
+  }
+}
 
 function sendFriend() {
   const content = draft.value.trim()
@@ -461,10 +548,13 @@ function formatTime(ts: number) {
 <style scoped>
 .chat-layout {
   height: 100vh;
+  background: var(--bg-canvas);
 }
+
+/* ---------- 侧栏 ---------- */
 .sidebar {
   border-right: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--bg-alt);
   display: flex;
   flex-direction: column;
 }
@@ -475,44 +565,53 @@ function formatTime(ts: number) {
   padding: 16px;
   border-bottom: 1px solid var(--border);
 }
-.me {
+.me-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-avatar);
+  background: rgba(255, 192, 0, 0.1);
+  border: 1px solid rgba(255, 192, 0, 0.3);
+  color: var(--gold);
   font-weight: 600;
-  color: var(--text-primary);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.me-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.me-name {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.me-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-dim);
 }
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 .notif-badge {
-  margin-right: 4px;
-}
-.notif-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 8px;
-}
-.notif-item {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border);
-  cursor: pointer;
-}
-.notif-title {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-.notif-content {
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-.notif-time {
-  font-size: 11px;
-  color: var(--text-muted);
-  margin-top: 2px;
+  margin: 0 2px;
 }
 .sidebar-tabs {
   flex: 1;
@@ -521,6 +620,21 @@ function formatTime(ts: number) {
 .sidebar-tabs :deep(.el-tabs__content) {
   overflow-y: auto;
 }
+.sidebar-tabs :deep(.el-tabs__nav-wrap::after) {
+  background-color: var(--border);
+}
+.sidebar-tabs :deep(.el-tabs__item) {
+  color: var(--text-dim);
+  font-size: 13px;
+}
+.sidebar-tabs :deep(.el-tabs__item.is-active) {
+  color: var(--gold);
+}
+.sidebar-tabs :deep(.el-tabs__active-bar) {
+  background-color: var(--gold);
+}
+
+/* ---------- 通用小元素 ---------- */
 .section {
   padding: 16px;
   border-bottom: 1px solid var(--border);
@@ -530,154 +644,334 @@ function formatTime(ts: number) {
   align-items: center;
   justify-content: space-between;
   font-size: 12px;
-  color: var(--text-muted);
-  margin-bottom: 8px;
+  color: var(--text-dim);
+  margin-bottom: 10px;
+  letter-spacing: 0.02em;
 }
-.req-badge {
-  margin-right: 8px;
+.count-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: rgba(255, 192, 0, 0.12);
+  color: var(--gold);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
 }
 .request-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 0;
+  padding: 6px 0;
 }
 .req-name {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-primary);
+  color: var(--text-secondary);
+  font-size: 13px;
 }
+
+/* 列表项：金色左侧 2px 滑入标记，无金色填充块 */
 .list-item {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 8px;
+  gap: 10px;
+  height: 38px;
+  padding: 0 12px;
   border-radius: 8px;
   cursor: pointer;
-  color: var(--text-primary);
+  color: var(--text-secondary);
+  transition: color var(--dur-hover) var(--ease-productive),
+    background-color var(--dur-hover) var(--ease-productive);
+}
+.list-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--gold-deep);
+  transform: scaleY(0);
+  transform-origin: center;
+  transition: transform var(--dur-panel) var(--ease-productive);
 }
 .list-item:hover {
-  background: var(--surface-raised);
+  background: var(--surface);
+  color: var(--text);
 }
 .list-item.active {
-  background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--text);
 }
-.group-icon {
-  color: var(--text-muted);
+.list-item.active::before {
+  transform: scaleY(1);
+}
+.list-icon {
+  color: var(--text-dim);
   flex-shrink: 0;
+}
+.list-item.active .list-icon {
+  color: var(--gold);
 }
 .dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: var(--offline);
+  background: #3a3a3a;
   flex-shrink: 0;
+  transition: background-color var(--dur-hover) var(--ease-productive);
 }
 .dot.online {
-  background: var(--online);
+  background: var(--gold);
+  box-shadow: 0 0 6px rgba(255, 192, 0, 0.5);
 }
 .name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: 1;
+  font-size: 13px;
 }
+
+/* ---------- 聊天主区 ---------- */
 .chat-main {
   display: flex;
   flex-direction: column;
   padding: 0;
-  background: var(--bg);
+  background: var(--bg-canvas);
 }
 .chat-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
+  justify-content: space-between;
+  padding: 16px 20px;
   border-bottom: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--bg-alt);
 }
-.chat-header .name {
-  flex: 1;
+.room-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
+.room-icon {
+  color: var(--gold-deep);
+}
+.room-name {
+  color: var(--text);
+  font-weight: 600;
+  font-size: 15px;
+}
+.room-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3a3a3a;
+}
+.room-dot.online {
+  background: var(--gold-deep);
+  box-shadow: 0 0 6px rgba(255, 192, 0, 0.35);
+}
+
+/* 消息列表 */
 .messages {
   flex: 1;
   overflow-y: auto;
-  padding: 16px;
+  padding: 20px;
+  scroll-behavior: smooth;
 }
 .msg-row {
   display: flex;
   flex-direction: column;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
   align-items: flex-start;
+  animation: msg-in var(--dur-message) var(--ease-expressive) both;
 }
 .msg-row.mine {
   align-items: flex-end;
 }
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 .sender {
-  font-size: 12px;
-  color: var(--text-muted);
-  margin: 0 4px 2px;
+  font-size: 11px;
+  color: var(--text-dim);
+  margin: 0 6px 4px;
 }
 .bubble {
-  max-width: 60%;
-  padding: 8px 12px;
-  border-radius: 12px;
+  max-width: 62%;
+  padding: 10px 14px;
+  border-radius: var(--radius-bubble);
+  border-bottom-left-radius: var(--radius-bubble-tail);
   background: var(--surface);
   border: 1px solid var(--border);
-  color: var(--text-primary);
+  color: var(--text);
   word-break: break-word;
-  line-height: 1.5;
+  line-height: 1.55;
+  transition: border-color var(--dur-hover) var(--ease-productive);
 }
 .msg-row.mine .bubble {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+  background: rgba(255, 192, 0, 0.08);
+  border-color: rgba(255, 192, 0, 0.22);
+  border-bottom-left-radius: var(--radius-bubble);
+  border-bottom-right-radius: var(--radius-bubble-tail);
+}
+.bubble:hover {
+  border-color: rgba(255, 192, 0, 0.4);
 }
 .recalled {
-  color: var(--text-muted);
+  color: var(--text-dim);
   font-style: normal;
 }
 .msg-meta {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-top: 2px;
+  gap: 6px;
+  margin-top: 4px;
 }
 .recall-btn {
   font-size: 11px;
-  color: var(--text-muted);
+  color: var(--text-dim);
+  padding: 0 2px;
+  min-height: auto;
 }
 .time {
   font-size: 11px;
-  color: var(--text-muted);
+  color: var(--text-dim);
   font-variant-numeric: tabular-nums;
 }
-.input-area {
+
+/* 骨架屏：深色底 + 低透明金色 shimmer */
+.skeleton-wrap {
   display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.skeleton-row {
+  display: flex;
+  justify-content: flex-start;
+}
+.skeleton-row:nth-child(even) {
+  justify-content: flex-end;
+}
+.skeleton-bubble {
+  width: 42%;
+  height: 40px;
+  border-radius: var(--radius-bubble);
+  background: linear-gradient(90deg, #141414 0%, #1a1a1a 50%, #141414 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s var(--ease-productive) infinite;
+}
+.skeleton-bubble.mine {
+  background: linear-gradient(90deg, rgba(255, 192, 0, 0.05) 0%, rgba(255, 192, 0, 0.1) 50%, rgba(255, 192, 0, 0.05) 100%);
+  background-size: 200% 100%;
+}
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* 输入区：玻璃态 20px 容器 */
+.composer {
+  padding: 0 20px 20px;
+  background: var(--bg-canvas);
+}
+.input-glass {
+  display: flex;
+  align-items: center;
   gap: 8px;
-  padding: 12px 16px;
-  border-top: 1px solid var(--border);
-  background: var(--surface);
+  padding: 8px 8px 8px 16px;
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-input);
+  transition: border-color 200ms var(--ease-productive);
+}
+.input-glass:focus-within {
+  border-color: rgba(255, 192, 0, 0.35);
+}
+.input-glass :deep(.el-input__wrapper) {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0;
+}
+.input-glass :deep(.el-input__wrapper.is-focus) {
+  box-shadow: none !important;
+}
+.input-glass :deep(.el-input__inner) {
+  height: 32px;
+}
+.at-btn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  color: var(--gold-deep);
+  border: 1px solid transparent;
+}
+.at-btn:hover {
+  color: var(--gold);
+  border-color: rgba(255, 192, 0, 0.25);
+  background: rgba(255, 192, 0, 0.06);
+}
+.send-btn {
+  flex-shrink: 0;
+  height: 36px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 80ms var(--ease-productive),
+    background-color var(--dur-hover) var(--ease-productive),
+    box-shadow var(--dur-hover) var(--ease-productive);
+}
+.send-btn:hover {
+  transform: scale(1.02);
+}
+.send-btn:active {
+  transform: scale(0.97);
+}
+.send-text {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 空状态 / 弹层内容 */
+.chat-empty {
+  margin: auto;
 }
 .mention-list {
   max-height: 200px;
   overflow-y: auto;
 }
 .mention-item {
-  padding: 6px 8px;
+  padding: 8px;
   cursor: pointer;
-  border-radius: 6px;
-  color: var(--text-primary);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  transition: background-color var(--dur-hover) var(--ease-productive),
+    color var(--dur-hover) var(--ease-productive);
 }
 .mention-item:hover {
-  background: var(--surface-raised);
-}
-.chat-empty {
-  margin: auto;
+  background: rgba(255, 192, 0, 0.06);
+  color: var(--gold);
 }
 .search-results {
   margin-top: 12px;
@@ -687,20 +981,53 @@ function formatTime(ts: number) {
   align-items: center;
   justify-content: space-between;
   padding: 8px 0;
-  color: var(--text-primary);
+  color: var(--text-secondary);
 }
 .member-item {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 8px 0;
-  color: var(--text-primary);
+  color: var(--text-secondary);
 }
 .member-item .name {
   flex: 1;
 }
 .member-actions {
   display: flex;
-  gap: 4px;
+  gap: 2px;
+}
+.notif-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 8px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.notif-item {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.notif-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+.notif-content {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.notif-time {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+.dialog-submit {
+  width: 100%;
 }
 </style>

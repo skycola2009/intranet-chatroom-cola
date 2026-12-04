@@ -1,11 +1,16 @@
 <template>
   <div class="login-page">
+    <div class="login-glow"></div>
     <div class="login-card">
       <div class="brand">
-        <span class="brand-dot"></span>
-        <h1 class="brand-title">内网聊天室</h1>
+        <div class="brand-mark">
+          <MessageSquare :size="20" :stroke-width="1.5" />
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">内网聊天室</h1>
+          <p class="brand-sub">内网 · 打开浏览器即聊</p>
+        </div>
       </div>
-      <p class="brand-sub">学校机房 · 打开浏览器即可聊</p>
 
       <el-form label-position="top" @submit.prevent>
         <el-form-item label="用户名">
@@ -32,6 +37,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { MessageSquare } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
@@ -68,51 +74,95 @@ async function onSubmit() {
 
 <style scoped>
 .login-page {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 100vh;
-  background: var(--bg);
+  background: var(--bg-canvas);
   padding: 24px;
+  overflow: hidden;
+}
+/* 克制的一束金色光晕，只作为空间感，不铺满 */
+.login-glow {
+  position: absolute;
+  top: -20%;
+  right: -10%;
+  width: 480px;
+  height: 480px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 192, 0, 0.08) 0%, transparent 65%);
+  pointer-events: none;
 }
 .login-card {
+  position: relative;
   width: 380px;
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
   padding: 32px;
-  box-shadow: var(--shadow-md);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+}
+/* Art Deco：顶部金色细线 */
+.login-card::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 32px;
+  right: 32px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold) 20%, var(--gold) 80%, transparent);
+  opacity: 0.7;
+  border-radius: 2px;
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
+  margin-bottom: 28px;
 }
-.brand-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--online);
+.brand-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-button);
+  border: 1px solid rgba(255, 192, 0, 0.35);
+  background: rgba(255, 192, 0, 0.06);
+  color: var(--gold);
+  flex-shrink: 0;
 }
 .brand-title {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 600;
   margin: 0;
-  color: var(--text-primary);
+  color: var(--text);
+  letter-spacing: 0.02em;
 }
 .brand-sub {
-  color: var(--text-muted);
-  font-size: 13px;
-  margin: 4px 0 24px;
+  color: var(--text-dim);
+  font-size: 12px;
+  margin: 4px 0 0;
 }
 .submit {
   width: 100%;
   margin-top: 4px;
+  height: 42px;
 }
 .toggle {
   width: 100%;
   margin-left: 0;
-  margin-top: 8px;
+  margin-top: 10px;
   color: var(--text-secondary);
+  transition: color var(--dur-hover) var(--ease-productive);
+}
+.toggle:hover {
+  color: var(--gold);
+}
+
+:deep(.el-form-item__label) {
+  color: var(--text-secondary);
+  font-size: 13px;
 }
 </style>

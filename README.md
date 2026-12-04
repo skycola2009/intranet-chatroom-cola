@@ -142,6 +142,7 @@ go build -trimpath -ldflags "-s -w" -o chatroom.exe ./cmd/server
 - [x] **Phase 7 + 9**：消息撤回、@提及、系统通知（后端 + 前端：撤回按钮 / @面板 / 通知中心 / 浏览器通知）
 - [x] **Phase 10 + 11**：管理员后台 + 统计大屏（RBAC / 用户/群组/消息管理 / 审计日志 / ECharts 大屏）
 - [x] **Phase 12 + 13 + 14**：安全加固（bcrypt/JWT/参数化查询/XSS 转义）、单 EXE 打包、冒烟测试与部署文档
+- [x] **UI 美化**：Dark Luxury 黑金风格、lucide 矢量图标、favicon、WebSocket 发送队列与连接状态加固
 
 ## 提交规范
 

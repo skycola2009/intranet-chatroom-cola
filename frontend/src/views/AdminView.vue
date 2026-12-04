@@ -1,45 +1,63 @@
 <template>
   <el-container class="admin-layout">
-    <el-aside width="200px" class="admin-aside">
+    <el-aside width="216px" class="admin-aside">
       <div class="admin-brand">
-        <span class="brand-dot"></span>
+        <div class="brand-mark"><LayoutDashboard :size="18" :stroke-width="1.5" /></div>
         <span class="brand-title">管理后台</span>
       </div>
       <el-menu :default-active="activeTab" class="admin-menu" @select="onSelectTab">
-        <el-menu-item index="dashboard">统计大屏</el-menu-item>
-        <el-menu-item index="users">用户管理</el-menu-item>
-        <el-menu-item index="groups">群组管理</el-menu-item>
-        <el-menu-item index="messages">消息管理</el-menu-item>
-        <el-menu-item index="logs">操作日志</el-menu-item>
+        <el-menu-item index="dashboard">
+          <BarChart3 :size="16" :stroke-width="1.5" class="menu-icon" />
+          <span>统计大屏</span>
+        </el-menu-item>
+        <el-menu-item index="users">
+          <Users :size="16" :stroke-width="1.5" class="menu-icon" />
+          <span>用户管理</span>
+        </el-menu-item>
+        <el-menu-item index="groups">
+          <MessagesSquare :size="16" :stroke-width="1.5" class="menu-icon" />
+          <span>群组管理</span>
+        </el-menu-item>
+        <el-menu-item index="messages">
+          <MessageSquare :size="16" :stroke-width="1.5" class="menu-icon" />
+          <span>消息管理</span>
+        </el-menu-item>
+        <el-menu-item index="logs">
+          <ScrollText :size="16" :stroke-width="1.5" class="menu-icon" />
+          <span>操作日志</span>
+        </el-menu-item>
       </el-menu>
-      <el-button class="back-btn" text @click="router.push({ name: 'chat' })">← 返回聊天</el-button>
+      <el-button class="back-btn" text @click="router.push({ name: 'chat' })">
+        <ArrowLeft :size="15" :stroke-width="1.5" />
+        <span>返回聊天</span>
+      </el-button>
     </el-aside>
 
     <el-main class="admin-main">
       <!-- 统计大屏 -->
       <template v-if="activeTab === 'dashboard'">
         <div class="stat-cards">
-          <el-card shadow="never" class="stat-card">
-            <div class="stat-num">{{ stats.users }}</div>
+          <div class="stat-card">
             <div class="stat-label">注册用户</div>
-          </el-card>
-          <el-card shadow="never" class="stat-card">
-            <div class="stat-num online">{{ stats.onlineUsers }}</div>
+            <div class="stat-num">{{ stats.users }}</div>
+          </div>
+          <div class="stat-card">
             <div class="stat-label">在线用户</div>
-          </el-card>
-          <el-card shadow="never" class="stat-card">
-            <div class="stat-num">{{ stats.groups }}</div>
+            <div class="stat-num gold">{{ stats.onlineUsers }}</div>
+          </div>
+          <div class="stat-card">
             <div class="stat-label">群组数</div>
-          </el-card>
-          <el-card shadow="never" class="stat-card">
-            <div class="stat-num">{{ stats.messages }}</div>
+            <div class="stat-num">{{ stats.groups }}</div>
+          </div>
+          <div class="stat-card">
             <div class="stat-label">消息总数</div>
-          </el-card>
+            <div class="stat-num">{{ stats.messages }}</div>
+          </div>
         </div>
-        <el-card shadow="never" class="chart-card">
-          <template #header><span class="chart-title">近 7 天消息趋势</span></template>
+        <div class="chart-card">
+          <div class="chart-title">近 7 天消息趋势</div>
           <div ref="chartEl" class="chart"></div>
-        </el-card>
+        </div>
       </template>
 
       <!-- 用户管理 -->
@@ -133,6 +151,15 @@ import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as echarts from 'echarts'
+import {
+  LayoutDashboard,
+  BarChart3,
+  Users,
+  MessagesSquare,
+  MessageSquare,
+  ScrollText,
+  ArrowLeft
+} from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
 import {
   adminStatsApi,
@@ -198,20 +225,26 @@ function renderChart() {
   chart?.dispose()
   chart = echarts.init(chartEl.value)
   chart.setOption({
-    tooltip: { trigger: 'axis' },
-    grid: { left: 40, right: 16, top: 16, bottom: 32 },
+    backgroundColor: 'transparent',
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: '#1a1a1a',
+      borderColor: '#2a2a2a',
+      textStyle: { color: '#ffffff' }
+    },
+    grid: { left: 40, right: 20, top: 20, bottom: 32 },
     xAxis: {
       type: 'category',
       data: stats.value.messageTrend.map((t) => t.date),
-      axisLine: { lineStyle: { color: 'rgba(31,27,22,0.12)' } },
+      axisLine: { lineStyle: { color: '#1f1f1f' } },
       axisTick: { show: false },
-      axisLabel: { color: '#8a8275' }
+      axisLabel: { color: '#6a6a6a' }
     },
     yAxis: {
       type: 'value',
       minInterval: 1,
-      splitLine: { lineStyle: { color: 'rgba(31,27,22,0.06)' } },
-      axisLabel: { color: '#8a8275' }
+      splitLine: { lineStyle: { color: '#1f1f1f' } },
+      axisLabel: { color: '#6a6a6a' }
     },
     series: [
       {
@@ -220,9 +253,14 @@ function renderChart() {
         smooth: true,
         symbol: 'circle',
         symbolSize: 6,
-        lineStyle: { width: 2, color: '#356b5c' },
-        itemStyle: { color: '#356b5c' },
-        areaStyle: { color: 'rgba(53,107,92,0.10)' }
+        lineStyle: { width: 2, color: '#ffc000' },
+        itemStyle: { color: '#ffc000', borderColor: '#1a1a1a', borderWidth: 2 },
+        areaStyle: {
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: 'rgba(255,192,0,0.22)' },
+            { offset: 1, color: 'rgba(255,192,0,0.01)' }
+          ])
+        }
       }
     ]
   })
@@ -312,29 +350,37 @@ function formatTime(ts: number) {
 <style scoped>
 .admin-layout {
   height: 100vh;
+  background: var(--bg-canvas);
 }
 .admin-aside {
   border-right: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--bg-alt);
   display: flex;
   flex-direction: column;
 }
 .admin-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   padding: 20px 16px;
+  border-bottom: 1px solid var(--border);
 }
-.brand-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--online);
+.brand-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 192, 0, 0.3);
+  background: rgba(255, 192, 0, 0.06);
+  color: var(--gold);
 }
 .brand-title {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--text);
+  letter-spacing: 0.02em;
 }
 .admin-menu {
   flex: 1;
@@ -342,23 +388,47 @@ function formatTime(ts: number) {
   background: transparent;
 }
 .admin-menu :deep(.el-menu-item) {
-  height: 36px;
-  line-height: 36px;
+  height: 40px;
+  line-height: 40px;
+  margin: 2px 8px;
+  border-radius: 8px;
   color: var(--text-secondary);
+}
+.admin-menu :deep(.el-menu-item:hover) {
+  background: var(--surface);
+  color: var(--text);
 }
 .admin-menu :deep(.el-menu-item.is-active) {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: rgba(255, 192, 0, 0.08);
+  color: var(--gold);
+}
+.admin-menu :deep(.el-menu-item.is-active)::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--gold);
+}
+.menu-icon {
+  margin-right: 10px;
 }
 .back-btn {
-  margin: 16px;
+  margin: 12px 16px 16px;
   color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .admin-main {
   padding: 24px;
   overflow-y: auto;
-  background: var(--bg);
+  background: var(--bg-canvas);
 }
+
+/* 统计卡片 */
 .stat-cards {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -366,33 +436,38 @@ function formatTime(ts: number) {
   margin-bottom: 16px;
 }
 .stat-card {
+  padding: 20px;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: var(--shadow-sm);
-}
-.stat-num {
-  font-size: 30px;
-  font-weight: 500;
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-.stat-num.online {
-  color: var(--online);
 }
 .stat-label {
-  color: var(--text-muted);
-  margin-top: 8px;
-  font-size: 13px;
+  font-size: 12px;
+  color: var(--text-dim);
+  letter-spacing: 0.02em;
+}
+.stat-num {
+  margin-top: 10px;
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.stat-num.gold {
+  color: var(--gold);
 }
 .chart-card {
+  padding: 20px;
+  border-radius: var(--radius-panel);
+  background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  box-shadow: var(--shadow-sm);
 }
 .chart-title {
-  color: var(--text-primary);
-  font-weight: 500;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+  letter-spacing: 0.02em;
 }
 .chart {
   height: 320px;

@@ -20,6 +20,7 @@ export const useChatStore = defineStore('chat', () => {
   const auth = useAuthStore()
 
   const socket = ref<ChatSocket | null>(null)
+  const connected = ref(false)
   const onlineIds = ref<Set<number>>(new Set())
   const friends = ref<User[]>([])
   const requests = ref<FriendRequest[]>([])
@@ -30,6 +31,10 @@ export const useChatStore = defineStore('chat', () => {
   const groupMessages = ref<Record<number, Message[]>>({})
   const memberNames = ref<Record<number, Record<number, string>>>({})
   const selectedGroupId = ref<number | null>(null)
+
+  // 记录已拉取过历史的会话，避免消息先到时跳过历史加载
+  const loadedHistory = ref<Set<number>>(new Set())
+  const loadedGroupHistory = ref<Set<number>>(new Set())
 
   const notifications = ref<Notification[]>([])
   const unread = ref(0)
@@ -46,12 +51,16 @@ export const useChatStore = defineStore('chat', () => {
     disconnect()
     socket.value = new ChatSocket(auth.token)
     socket.value.onMessage(handleMessage)
+    socket.value.onStatus((s) => {
+      connected.value = s === 'open'
+    })
     socket.value.connect()
   }
 
   function disconnect() {
     socket.value?.close()
     socket.value = null
+    connected.value = false
   }
 
   function handleMessage(msg: ServerMessage) {
@@ -148,16 +157,18 @@ export const useChatStore = defineStore('chat', () => {
   async function selectFriend(id: number) {
     selectedFriendId.value = id
     selectedGroupId.value = null
-    if (!messages.value[id]) {
+    if (!loadedHistory.value.has(id)) {
       messages.value[id] = await privateHistoryApi(id)
+      loadedHistory.value.add(id)
     }
   }
 
   async function selectGroup(id: number) {
     selectedGroupId.value = id
     selectedFriendId.value = null
-    if (!groupMessages.value[id]) {
+    if (!loadedGroupHistory.value.has(id)) {
       groupMessages.value[id] = await groupHistoryApi(id)
+      loadedGroupHistory.value.add(id)
     }
     if (!memberNames.value[id]) {
       const members = await listGroupMembersApi(id)
@@ -215,6 +226,7 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   return {
+    connected,
     onlineIds,
     friends,
     requests,
