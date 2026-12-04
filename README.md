@@ -114,7 +114,8 @@ pnpm build   # 产物输出到 web/dist，随后 go build 会将其嵌入
 - [x] **Phase 3**：前端骨架（Vue3 + Vite + Element Plus + IE 检测 + 单 EXE embed 静态服务）
 - [x] **Phase 4**：用户与认证（注册 / 登录 / JWT / bcrypt / 个人信息 / 搜索 + 前端登录对接与路由守卫）
 - [x] **Phase 6（核心）**：WebSocket 实时通信（连接管理 Hub / 在线状态 / 心跳 / 私聊收发与历史记录）
-- [x] **Phase 5（后端）**：好友系统（申请 / 同意 / 拒绝 / 删除 / 列表）
+- [x] **Phase 5**：好友系统（申请 / 同意 / 拒绝 / 删除 / 列表）
+- [x] **前端聊天界面**：好友列表 / 在线状态 / 私聊窗口 / 消息历史 / 好友管理
 - [ ] Phase 7（@/撤回）、Phase 8（群组）等：见 [TODO.md](TODO.md)
 
 ## 提交规范
