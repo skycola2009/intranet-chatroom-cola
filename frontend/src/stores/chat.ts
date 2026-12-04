@@ -11,8 +11,9 @@ import {
   rejectFriendApi,
   deleteFriendApi
 } from '@/api/friend'
-import { privateHistoryApi } from '@/api/message'
-import type { User, Message, FriendRequest, ServerMessage } from '@/types'
+import { privateHistoryApi, groupHistoryApi } from '@/api/message'
+import { listMyGroupsApi, createGroupApi, joinGroupApi, listGroupMembersApi } from '@/api/group'
+import type { User, Message, FriendRequest, Group, ServerMessage } from '@/types'
 
 export const useChatStore = defineStore('chat', () => {
   const auth = useAuthStore()
@@ -24,8 +25,16 @@ export const useChatStore = defineStore('chat', () => {
   const messages = ref<Record<number, Message[]>>({})
   const selectedFriendId = ref<number | null>(null)
 
+  const groups = ref<Group[]>([])
+  const groupMessages = ref<Record<number, Message[]>>({})
+  const memberNames = ref<Record<number, Record<number, string>>>({})
+  const selectedGroupId = ref<number | null>(null)
+
   const selectedFriend = computed(
     () => friends.value.find((f) => f.id === selectedFriendId.value) || null
+  )
+  const selectedGroup = computed(
+    () => groups.value.find((g) => g.id === selectedGroupId.value) || null
   )
 
   function connect() {
@@ -63,14 +72,24 @@ export const useChatStore = defineStore('chat', () => {
 
   function onIncomingMessage(m: Message) {
     const myId = auth.user?.id
-    if (!myId || m.type !== 'private') return
-    const peer = m.senderId === myId ? m.targetId : m.senderId
-    if (!messages.value[peer]) messages.value[peer] = []
-    messages.value[peer].push(m)
+    if (!myId) return
+    if (m.type === 'private') {
+      const peer = m.senderId === myId ? m.targetId : m.senderId
+      if (!messages.value[peer]) messages.value[peer] = []
+      messages.value[peer].push(m)
+    } else if (m.type === 'group') {
+      const gid = m.targetId
+      if (!groupMessages.value[gid]) groupMessages.value[gid] = []
+      groupMessages.value[gid].push(m)
+    }
   }
 
   function sendPrivate(to: number, content: string) {
     socket.value?.send({ type: 'private_message', data: { to, content, contentType: 'text' } })
+  }
+
+  function sendGroup(groupId: number, content: string) {
+    socket.value?.send({ type: 'group_message', data: { groupId, content, contentType: 'text' } })
   }
 
   async function fetchFriends() {
@@ -81,10 +100,31 @@ export const useChatStore = defineStore('chat', () => {
     requests.value = await listFriendRequestsApi()
   }
 
+  async function fetchGroups() {
+    groups.value = await listMyGroupsApi()
+  }
+
   async function selectFriend(id: number) {
     selectedFriendId.value = id
+    selectedGroupId.value = null
     if (!messages.value[id]) {
       messages.value[id] = await privateHistoryApi(id)
+    }
+  }
+
+  async function selectGroup(id: number) {
+    selectedGroupId.value = id
+    selectedFriendId.value = null
+    if (!groupMessages.value[id]) {
+      groupMessages.value[id] = await groupHistoryApi(id)
+    }
+    if (!memberNames.value[id]) {
+      const members = await listGroupMembersApi(id)
+      const map: Record<number, string> = {}
+      members.forEach((m) => {
+        if (m.user) map[m.userId] = m.user.nickname || m.user.username
+      })
+      memberNames.value[id] = map
     }
   }
 
@@ -95,7 +135,6 @@ export const useChatStore = defineStore('chat', () => {
 
   async function acceptFriend(requestId: number) {
     await acceptFriendApi(requestId)
-    ElMessage.success('已同意')
     await Promise.all([fetchFriends(), fetchRequests()])
   }
 
@@ -111,6 +150,18 @@ export const useChatStore = defineStore('chat', () => {
     ElMessage.success('已删除好友')
   }
 
+  async function createGroup(name: string, description: string) {
+    await createGroupApi(name, description)
+    await fetchGroups()
+    ElMessage.success('群创建成功')
+  }
+
+  async function joinGroup(groupId: number) {
+    await joinGroupApi(groupId)
+    await fetchGroups()
+    ElMessage.success('已加入群')
+  }
+
   return {
     onlineIds,
     friends,
@@ -118,15 +169,25 @@ export const useChatStore = defineStore('chat', () => {
     messages,
     selectedFriendId,
     selectedFriend,
+    groups,
+    groupMessages,
+    memberNames,
+    selectedGroupId,
+    selectedGroup,
     connect,
     disconnect,
     sendPrivate,
+    sendGroup,
     fetchFriends,
     fetchRequests,
+    fetchGroups,
     selectFriend,
+    selectGroup,
     sendFriendRequest,
     acceptFriend,
     rejectFriend,
-    deleteFriend
+    deleteFriend,
+    createGroup,
+    joinGroup
   }
 })

@@ -31,6 +31,26 @@ export interface FriendRequest {
   fromUser?: User
 }
 
+export interface Group {
+  id: number
+  name: string
+  avatar: string
+  description: string
+  ownerId: number
+  announcement: string
+  createdAt: number
+}
+
+export interface GroupMember {
+  id: number
+  groupId: number
+  userId: number
+  role: string
+  mutedUntil: number
+  joinedAt: number
+  user?: User
+}
+
 // WebSocket 服务端消息
 export interface ServerMessage {
   type: string
