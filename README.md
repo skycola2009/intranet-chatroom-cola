@@ -97,6 +97,7 @@ curl http://127.0.0.1:8080/healthz
 | `-port` | `8080` | 监听端口 |
 | `-data` | exe 旁 `data/` | 数据目录（数据库、上传、日志） |
 | `-log-level` | `info` | 日志级别：debug / info / warn / error |
+| `-admin-password` | `admin123` | 初始管理员密码（仅首次创建时生效） |
 
 ### 前端
 
@@ -105,6 +106,27 @@ cd frontend
 pnpm install
 pnpm build   # 产物输出到 web/dist，随后 go build 会将其嵌入
 ```
+
+## 快速部署（单 EXE）
+
+```powershell
+# 一键构建（先构建前端，再编译嵌入前端的 Go 单文件）
+pwsh -File scripts\build.ps1
+
+# 或手动两步
+cd frontend && pnpm install && pnpm build && cd ..
+go build -trimpath -ldflags "-s -w" -o chatroom.exe ./cmd/server
+```
+
+运行 `chatroom.exe`（默认端口 8080，数据自动保存在 exe 旁的 `data/` 目录），控制台会打印局域网访问地址。机房内其它电脑用浏览器打开 `http://<服务器IP>:8080` 即可，无需安装任何客户端。
+
+### 默认管理员账号
+
+| 账号 | 密码 | 说明 |
+|---|---|---|
+| `admin` | `admin123` | 首次启动自动创建，可用 `-admin-password` 指定，登录后请尽快修改 |
+
+登录后在聊天页右上角点「后台」即可进入管理后台（统计大屏 / 用户 / 群组 / 消息 / 日志）。
 
 ## 进度
 
@@ -119,7 +141,7 @@ pnpm build   # 产物输出到 web/dist，随后 go build 会将其嵌入
 - [x] **Phase 8**：群组系统（后端 + 前端：建群 / 加群 / 群聊 / 成员管理 / 禁言 / 管理员 / 踢人）
 - [x] **Phase 7 + 9**：消息撤回、@提及、系统通知（后端 + 前端：撤回按钮 / @面板 / 通知中心 / 浏览器通知）
 - [x] **Phase 10 + 11**：管理员后台 + 统计大屏（RBAC / 用户/群组/消息管理 / 审计日志 / ECharts 大屏）
-- [ ] Phase 12 安全优化、Phase 13 打包单 EXE、Phase 14 测试文档：见 [TODO.md](TODO.md)
+- [x] **Phase 12 + 13 + 14**：安全加固（bcrypt/JWT/参数化查询/XSS 转义）、单 EXE 打包、冒烟测试与部署文档
 
 ## 提交规范
 
