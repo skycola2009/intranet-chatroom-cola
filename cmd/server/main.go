@@ -1,0 +1,64 @@
+package main
+
+import (
+	"context"
+	"log/slog"
+	"os"
+	"os/signal"
+	"syscall"
+
+	"github.com/skycola2009/intranet-chatroom-cola/internal/config"
+	"github.com/skycola2009/intranet-chatroom-cola/internal/db"
+	"github.com/skycola2009/intranet-chatroom-cola/internal/logger"
+	"github.com/skycola2009/intranet-chatroom-cola/internal/server"
+)
+
+func main() {
+	cfg := config.Load()
+
+	log, err := logger.New(cfg.LogLevel, cfg.LogDir)
+	if err != nil {
+		slog.Error("初始化日志失败", "err", err)
+		os.Exit(1)
+	}
+	slog.SetDefault(log)
+
+	// 确保数据目录存在
+	if err := ensureDirs(cfg); err != nil {
+		log.Error("创建数据目录失败", "err", err)
+		os.Exit(1)
+	}
+
+	database, err := db.Open(cfg.DBPath)
+	if err != nil {
+		log.Error("打开数据库失败", "err", err)
+		os.Exit(1)
+	}
+	defer database.Close()
+
+	if err := database.Migrate(); err != nil {
+		log.Error("数据库迁移失败", "err", err)
+		os.Exit(1)
+	}
+	log.Info("数据库初始化完成", "path", cfg.DBPath)
+
+	srv := server.New(cfg, log, database)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	if err := srv.Run(ctx); err != nil {
+		log.Error("服务器退出", "err", err)
+		os.Exit(1)
+	}
+}
+
+// ensureDirs 创建运行所需的目录。
+func ensureDirs(cfg *config.Config) error {
+	for _, d := range []string{cfg.DataDir, cfg.UploadDir, cfg.LogDir} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			return err
+		}
+	}
+	return nil
+}

@@ -41,30 +41,65 @@
 - 管理员后台（用户 / 群组 / 消息管理、操作审计、系统配置）
 - 统计大屏（实时在线、消息趋势、用户增长、群活跃等）
 
-## 目录结构（规划中）
+## 目录结构
 
 ```
 内网聊天室V0.1/
-├── cmd/                  # 入口
-│   └── server/           # 主程序
-├── internal/             # 后端内部实现
-│   ├── api/              # HTTP / WebSocket 接口
-│   ├── model/            # 数据模型
-│   ├── service/          # 业务逻辑
-│   └── repo/             # 数据访问层
-├── frontend/             # Vue 3 前端
-├── docs/                 # 文档
+├── cmd/
+│   └── server/           # 主程序入口
+├── internal/
+│   ├── config/           # 配置加载
+│   ├── logger/           # 日志
+│   ├── server/           # HTTP 服务、路由、中间件
+│   └── db/               # 数据库连接、迁移
+├── frontend/             # Vue 3 前端（待接入）
+├── go.mod / go.sum
 ├── TODO.md               # 项目任务清单
 └── README.md
 ```
 
+> 后续将新增 `internal/api`（接口）、`internal/service`（业务）、`internal/repo`（数据访问）等分层。
+
 ## 开发与构建
 
-> 待项目骨架搭建后补充具体命令。
+### 环境
+
+- Go 1.27+（本机使用免安装版，位于 `C:\Users\zhang\sdk\go`）
+- Node.js + pnpm（前端，后续接入）
+
+### 后端
+
+```bash
+# 安装依赖（国内可走 goproxy.cn 加速）
+GOPROXY=https://goproxy.cn,direct go mod tidy
+
+# 编译为单文件
+go build -o chatroom.exe ./cmd/server
+
+# 运行（默认端口 8080，数据目录自动建在 exe 旁 data/）
+./chatroom.exe -port 8080
+
+# 健康检查
+curl http://127.0.0.1:8080/healthz
+```
+
+### 命令行参数
+
+| 参数 | 默认值 | 说明 |
+|---|---|---|
+| `-host` | `0.0.0.0` | 监听地址 |
+| `-port` | `8080` | 监听端口 |
+| `-data` | exe 旁 `data/` | 数据目录（数据库、上传、日志） |
+| `-log-level` | `info` | 日志级别：debug / info / warn / error |
 
 ## 进度
 
-> 随开发实时更新，见 [TODO.md](TODO.md)。
+- [x] **Phase 0**：需求确认与技术选型（Go + SQLite + Vue3，不用 nginx）
+- [x] **Phase 1**：后端骨架（配置 / 日志 / HTTP 服务 / 中间件 / 健康检查 / 优雅启停）
+- [x] **Phase 2**：数据库层（SQLite WAL 接入 + 全量 schema 建表 + 索引）
+- [ ] **Phase 3**：前端骨架（Vue3 + Vite + IE 检测提示）
+- [ ] **Phase 4**：用户与认证
+- [ ] Phase 5~14：见 [TODO.md](TODO.md)
 
 ## 提交规范
 
