@@ -3,7 +3,11 @@ import { createRouter, createWebHistory } from 'vue-router'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', redirect: '/chat' },
+    {
+      path: '/',
+      name: 'landing',
+      component: () => import('@/views/LandingView.vue')
+    },
     {
       path: '/login',
       name: 'login',
@@ -22,10 +26,12 @@ const router = createRouter({
   ]
 })
 
-// 路由守卫：未登录跳转登录页，已登录访问登录页跳转聊天页。
+// 路由守卫：首屏与登录页公开；其余页面未登录跳转登录页。
+// 已登录访问登录页时直接进入聊天页。
 router.beforeEach((to) => {
   const token = localStorage.getItem('token')
-  if (to.name !== 'login' && !token) {
+  const isPublic = to.name === 'landing' || to.name === 'login'
+  if (!isPublic && !token) {
     return { name: 'login' }
   }
   if (to.name === 'login' && token) {
