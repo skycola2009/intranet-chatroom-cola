@@ -22,6 +22,7 @@ type Deps struct {
 	AuthService    *service.AuthService
 	UserRepo       *repo.UserRepo
 	MessageService *service.MessageService
+	FriendService  *service.FriendService
 	Hub            *ws.Hub
 	Secret         []byte
 	Log            *slog.Logger
@@ -32,6 +33,7 @@ type Handlers struct {
 	authService    *service.AuthService
 	userRepo       *repo.UserRepo
 	messageService *service.MessageService
+	friendService  *service.FriendService
 	hub            *ws.Hub
 	secret         []byte
 	log            *slog.Logger
@@ -42,6 +44,7 @@ func NewHandlers(d Deps) *Handlers {
 		authService:    d.AuthService,
 		userRepo:       d.UserRepo,
 		messageService: d.MessageService,
+		friendService:  d.FriendService,
 		hub:            d.Hub,
 		secret:         d.Secret,
 		log:            d.Log,
@@ -62,6 +65,14 @@ func (h *Handlers) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/users/search", h.RequireAuth(h.search))
 	mux.HandleFunc("GET /api/users/online", h.RequireAuth(h.onlineUsers))
 	mux.HandleFunc("GET /api/messages/private", h.RequireAuth(h.privateHistory))
+
+	// 好友
+	mux.HandleFunc("POST /api/friends/request", h.RequireAuth(h.sendFriendRequest))
+	mux.HandleFunc("POST /api/friends/accept", h.RequireAuth(h.acceptFriend))
+	mux.HandleFunc("POST /api/friends/reject", h.RequireAuth(h.rejectFriend))
+	mux.HandleFunc("POST /api/friends/delete", h.RequireAuth(h.deleteFriend))
+	mux.HandleFunc("GET /api/friends", h.RequireAuth(h.listFriends))
+	mux.HandleFunc("GET /api/friends/requests", h.RequireAuth(h.listFriendRequests))
 }
 
 // RequireAuth 鉴权中间件。

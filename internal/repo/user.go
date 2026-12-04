@@ -3,6 +3,7 @@ package repo
 import (
 	"database/sql"
 	"errors"
+	"strings"
 
 	"github.com/skycola2009/intranet-chatroom-cola/internal/db"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/model"
@@ -71,6 +72,33 @@ func (r *UserRepo) ExistsByUsername(username string) (bool, error) {
 	var n int
 	err := r.db.Conn().QueryRow("SELECT COUNT(*) FROM users WHERE username = ?", username).Scan(&n)
 	return n > 0, err
+}
+
+// GetByIDs 批量按 ID 查询用户（不含密码）。
+func (r *UserRepo) GetByIDs(ids []int64) ([]model.User, error) {
+	if len(ids) == 0 {
+		return []model.User{}, nil
+	}
+	placeholders := strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")
+	args := make([]any, len(ids))
+	for i, id := range ids {
+		args[i] = id
+	}
+	rows, err := r.db.Conn().Query("SELECT "+publicUserCols+" FROM users WHERE id IN ("+placeholders+")", args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	users := []model.User{}
+	for rows.Next() {
+		var u model.User
+		if err := rows.Scan(&u.ID, &u.Username, &u.Nickname, &u.Avatar, &u.Signature, &u.Role, &u.Status, &u.CreatedAt, &u.UpdatedAt); err != nil {
+			return nil, err
+		}
+		users = append(users, u)
+	}
+	return users, rows.Err()
 }
 
 // Search 按用户名/昵称模糊搜索（不含密码）。
