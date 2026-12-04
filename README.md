@@ -57,7 +57,8 @@
 │   ├── model/            # 数据模型
 │   ├── repo/             # 数据访问层
 │   ├── server/           # HTTP 服务、路由、中间件
-│   └── service/          # 业务逻辑
+│   ├── service/          # 业务逻辑
+│   └── ws/               # WebSocket 连接管理
 ├── frontend/             # Vue 3 前端源码（Vite）
 ├── web/                  # 前端构建产物 + embed 入口
 ├── go.mod / go.sum
@@ -112,7 +113,8 @@ pnpm build   # 产物输出到 web/dist，随后 go build 会将其嵌入
 - [x] **Phase 2**：数据库层（SQLite WAL 接入 + 全量 schema 建表 + 索引）
 - [x] **Phase 3**：前端骨架（Vue3 + Vite + Element Plus + IE 检测 + 单 EXE embed 静态服务）
 - [x] **Phase 4**：用户与认证（注册 / 登录 / JWT / bcrypt / 个人信息 / 搜索 + 前端登录对接与路由守卫）
-- [ ] Phase 5~14：见 [TODO.md](TODO.md)
+- [x] **Phase 6（核心）**：WebSocket 实时通信（连接管理 Hub / 在线状态 / 心跳 / 私聊收发与历史记录）
+- [ ] Phase 5（好友）、Phase 7（@/撤回）、Phase 8（群组）等：见 [TODO.md](TODO.md)
 
 ## 提交规范
 

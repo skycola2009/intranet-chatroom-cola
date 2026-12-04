@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -9,21 +10,42 @@ import (
 	"github.com/skycola2009/intranet-chatroom-cola/internal/httpx"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/repo"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/service"
+	"github.com/skycola2009/intranet-chatroom-cola/internal/ws"
 )
 
 type ctxKey string
 
 const ctxUserID ctxKey = "userID"
 
-// Handlers 聚合所有 HTTP 处理器。
-type Handlers struct {
-	authService *service.AuthService
-	userRepo    *repo.UserRepo
-	secret      []byte
+// Deps 处理器依赖集合。
+type Deps struct {
+	AuthService    *service.AuthService
+	UserRepo       *repo.UserRepo
+	MessageService *service.MessageService
+	Hub            *ws.Hub
+	Secret         []byte
+	Log            *slog.Logger
 }
 
-func NewHandlers(authService *service.AuthService, userRepo *repo.UserRepo, secret []byte) *Handlers {
-	return &Handlers{authService: authService, userRepo: userRepo, secret: secret}
+// Handlers 聚合所有 HTTP 处理器。
+type Handlers struct {
+	authService    *service.AuthService
+	userRepo       *repo.UserRepo
+	messageService *service.MessageService
+	hub            *ws.Hub
+	secret         []byte
+	log            *slog.Logger
+}
+
+func NewHandlers(d Deps) *Handlers {
+	return &Handlers{
+		authService:    d.AuthService,
+		userRepo:       d.UserRepo,
+		messageService: d.MessageService,
+		hub:            d.Hub,
+		secret:         d.Secret,
+		log:            d.Log,
+	}
 }
 
 // Register 注册所有 API 路由。
@@ -32,9 +54,14 @@ func (h *Handlers) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/auth/register", h.register)
 	mux.HandleFunc("POST /api/auth/login", h.login)
 
+	// WebSocket（token 走查询参数）
+	mux.HandleFunc("GET /ws", ws.Handler(h.hub, h.secret, h.messageService, h.log))
+
 	// 需登录接口
 	mux.HandleFunc("GET /api/users/me", h.RequireAuth(h.me))
 	mux.HandleFunc("GET /api/users/search", h.RequireAuth(h.search))
+	mux.HandleFunc("GET /api/users/online", h.RequireAuth(h.onlineUsers))
+	mux.HandleFunc("GET /api/messages/private", h.RequireAuth(h.privateHistory))
 }
 
 // RequireAuth 鉴权中间件。

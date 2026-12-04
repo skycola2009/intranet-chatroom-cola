@@ -14,6 +14,7 @@ import (
 	"github.com/skycola2009/intranet-chatroom-cola/internal/repo"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/server"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/service"
+	"github.com/skycola2009/intranet-chatroom-cola/internal/ws"
 )
 
 func main() {
@@ -52,8 +53,19 @@ func main() {
 		log.Error("初始化 JWT 密钥失败", "err", err)
 		os.Exit(1)
 	}
+
+	hub := ws.NewHub()
 	authService := service.NewAuthService(userRepo, jwtSecret)
-	handlers := api.NewHandlers(authService, userRepo, jwtSecret)
+	messageService := service.NewMessageService(repo.NewMessageRepo(database), userRepo)
+
+	handlers := api.NewHandlers(api.Deps{
+		AuthService:    authService,
+		UserRepo:       userRepo,
+		MessageService: messageService,
+		Hub:            hub,
+		Secret:         jwtSecret,
+		Log:            log,
+	})
 
 	srv := server.New(cfg, log, database, handlers)
 

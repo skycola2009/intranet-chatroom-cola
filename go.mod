@@ -3,6 +3,7 @@ module github.com/skycola2009/intranet-chatroom-cola
 go 1.27
 
 require (
+	github.com/coder/websocket v1.8.15
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	golang.org/x/crypto v0.59.0
 	modernc.org/sqlite v1.64.0
