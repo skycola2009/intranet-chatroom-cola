@@ -1,0 +1,33 @@
+# ---- 编译产物 / 运行时数据 ----
+/server
+/server.exe
+/chatroom
+/chatroom.exe
+/dist/
+/data/
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# ---- Go ----
+*.test
+*.out
+vendor/
+
+# ---- Node / 前端 ----
+node_modules/
+frontend/dist/
+frontend/.vite/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---- 编辑器 / 系统 ----
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
