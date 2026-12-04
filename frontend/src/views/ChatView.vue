@@ -135,10 +135,15 @@
                 <div class="recall-hint">{{ recallLabel(m) }} 撤回了一条消息</div>
               </template>
               <template v-else>
-                <div class="bubble">{{ m.content }}</div>
-                <div class="msg-meta">
-                  <el-button v-if="canRecall(m)" size="small" text class="recall-btn" @click="doRecall(m)">撤回</el-button>
-                  <span class="time">{{ formatTime(m.createdAt) }}</span>
+                <div class="msg-inner">
+                  <UserAvatar :src="senderAvatar(m)" :name="senderName(m)" :size="34" class="msg-avatar" />
+                  <div class="msg-body">
+                    <div class="bubble">{{ m.content }}</div>
+                    <div class="msg-meta">
+                      <el-button v-if="canRecall(m)" size="small" text class="recall-btn" @click="doRecall(m)">撤回</el-button>
+                      <span class="time">{{ formatTime(m.createdAt) }}</span>
+                    </div>
+                  </div>
                 </div>
               </template>
             </div>
@@ -186,11 +191,16 @@
                 <div class="recall-hint">{{ recallLabel(m) }} 撤回了一条消息</div>
               </template>
               <template v-else>
-                <div class="sender">{{ m.senderId === auth.user?.id ? '我' : (chat.memberNames[chat.selectedGroup.id]?.[m.senderId] || '成员') }}</div>
-                <div class="bubble">{{ m.content }}</div>
-                <div class="msg-meta">
-                  <el-button v-if="canRecall(m)" size="small" text class="recall-btn" @click="doRecall(m)">撤回</el-button>
-                  <span class="time">{{ formatTime(m.createdAt) }}</span>
+                <div class="msg-inner">
+                  <UserAvatar :src="senderAvatar(m)" :name="senderName(m)" :size="34" class="msg-avatar" />
+                  <div class="msg-body">
+                    <div class="sender">{{ senderName(m) }}</div>
+                    <div class="bubble">{{ m.content }}</div>
+                    <div class="msg-meta">
+                      <el-button v-if="canRecall(m)" size="small" text class="recall-btn" @click="doRecall(m)">撤回</el-button>
+                      <span class="time">{{ formatTime(m.createdAt) }}</span>
+                    </div>
+                  </div>
                 </div>
               </template>
             </div>
@@ -199,16 +209,40 @@
         </div>
 
         <div class="composer">
+          <!-- 输入以 @ 开头时，在输入框上方显示可模糊筛选的成员气泡 -->
+          <div v-if="typingMentionVisible" class="typing-mention-panel">
+            <div
+              v-for="m in typingMentionMatches"
+              :key="m.uid"
+              class="mention-item"
+              @mousedown.prevent="pickTypingMention(m.uid, m.name)"
+            >
+              <span class="mention-at">@</span>{{ m.name }}
+            </div>
+          </div>
           <div class="input-glass">
-            <el-popover v-model:visible="mentionVisible" placement="top-start" :width="200" trigger="click">
+            <el-popover
+              v-model:visible="mentionVisible"
+              placement="top-start"
+              :width="220"
+              trigger="manual"
+              popper-class="mention-popper"
+            >
               <template #reference>
-                <el-button class="at-btn" @click="mentionVisible = !mentionVisible">@</el-button>
+                <span ref="atWrapRef" class="at-wrap">
+                  <el-button class="at-btn" @click="toggleMention">@</el-button>
+                </span>
               </template>
               <div class="mention-list">
-                <div v-for="(name, uid) in currentMembers" :key="uid" class="mention-item" @click="pickMention(Number(uid), name)">
-                  {{ name }}
+                <div
+                  v-for="m in memberList"
+                  :key="m.uid"
+                  class="mention-item"
+                  @click="pickMention(m.uid, m.name)"
+                >
+                  <span class="mention-at">@</span>{{ m.name }}
                 </div>
-                <el-empty v-if="!Object.keys(currentMembers).length" :image-size="40" description="无成员" />
+                <el-empty v-if="!memberList.length" :image-size="40" description="无成员" />
               </div>
             </el-popover>
             <el-input v-model="groupDraft" placeholder="输入消息，@提及成员" @keyup.enter="sendGroup" />
@@ -290,7 +324,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Bell, Users, Send, Plus, LogOut, Shield } from 'lucide-vue-next'
@@ -310,6 +344,7 @@ const draft = ref('')
 const groupDraft = ref('')
 const groupMentions = ref<number[]>([])
 const mentionVisible = ref(false)
+const atWrapRef = ref<HTMLElement | null>(null)
 const msgListEl = ref<HTMLElement | null>(null)
 const groupMsgEl = ref<HTMLElement | null>(null)
 const loadingHistory = ref(false)
@@ -336,10 +371,31 @@ const profileDialog = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const uploading = ref(false)
 
-const currentMembers = computed(() => {
+const memberList = computed(() => {
   const g = chat.selectedGroup
-  return g ? chat.memberNames[g.id] || {} : {}
+  if (!g) return [] as { uid: number; name: string }[]
+  const map = chat.memberNames[g.id] || {}
+  return Object.entries(map).map(([uid, name]) => ({ uid: Number(uid), name }))
 })
+
+// 输入框以 @ 开头时，取 @ 后面的文字作为筛选词
+const typingMentionQuery = computed(() => {
+  if (!chat.selectedGroup) return null
+  const t = groupDraft.value
+  return t.startsWith('@') ? t.slice(1) : null
+})
+
+const typingMentionMatches = computed(() => {
+  const q = typingMentionQuery.value
+  if (q === null) return []
+  const needle = q.trim().toLowerCase()
+  if (!needle) return memberList.value
+  return memberList.value.filter((m) => m.name.toLowerCase().includes(needle))
+})
+
+const typingMentionVisible = computed(
+  () => typingMentionQuery.value !== null && typingMentionMatches.value.length > 0
+)
 
 const isAdmin = computed(() => auth.user?.role === 'admin' || auth.user?.role === 'super_admin')
 
@@ -353,7 +409,12 @@ onMounted(async () => {
     Notification.requestPermission()
   }
   chat.connect()
+  document.addEventListener('mousemove', onDocMouseMove)
   await Promise.all([chat.fetchFriends(), chat.fetchRequests(), chat.fetchGroups(), chat.fetchNotifications()])
+})
+
+onUnmounted(() => {
+  document.removeEventListener('mousemove', onDocMouseMove)
 })
 
 // 平滑滚动到底部（新消息 & 切换会话）
@@ -430,6 +491,49 @@ function pickMention(uid: number, name: string) {
   groupDraft.value += '@' + name + ' '
   if (!groupMentions.value.includes(uid)) groupMentions.value.push(uid)
   mentionVisible.value = false
+}
+
+function toggleMention() {
+  mentionVisible.value = !mentionVisible.value
+}
+
+function pickTypingMention(uid: number, name: string) {
+  groupDraft.value = '@' + name + ' '
+  if (!groupMentions.value.includes(uid)) groupMentions.value.push(uid)
+}
+
+// 鼠标移出「@按钮 + 气泡」周围留白范围后，自动关闭气泡
+function onDocMouseMove(e: MouseEvent) {
+  if (!mentionVisible.value) return
+  const pad = 28
+  const inRect = (el: Element | null) => {
+    if (!el) return false
+    const r = el.getBoundingClientRect()
+    return (
+      e.clientX >= r.left - pad &&
+      e.clientX <= r.right + pad &&
+      e.clientY >= r.top - pad &&
+      e.clientY <= r.bottom + pad
+    )
+  }
+  const wrap = atWrapRef.value
+  const popper = document.querySelector('.mention-popper')
+  if (inRect(wrap) || inRect(popper)) return
+  mentionVisible.value = false
+}
+
+function senderAvatar(m: Message): string {
+  if (m.senderId === auth.user?.id) return auth.user?.avatar || ''
+  if (chat.selectedFriend) return chat.selectedFriend.avatar || ''
+  if (chat.selectedGroup) return chat.memberAvatars[chat.selectedGroup.id]?.[m.senderId] || ''
+  return ''
+}
+
+function senderName(m: Message): string {
+  if (m.senderId === auth.user?.id) return auth.user?.nickname || auth.user?.username || '我'
+  if (chat.selectedFriend) return chat.selectedFriend.nickname || chat.selectedFriend.username
+  if (chat.selectedGroup) return chat.memberNames[chat.selectedGroup.id]?.[m.senderId] || '成员'
+  return '成员'
 }
 
 function canRecall(m: Message): boolean {
@@ -875,6 +979,27 @@ function formatTime(ts: number) {
 .msg-row.mine {
   align-items: flex-end;
 }
+.msg-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 78%;
+}
+.msg-row.mine .msg-inner {
+  flex-direction: row-reverse;
+}
+.msg-avatar {
+  margin-top: 2px;
+}
+.msg-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.msg-row.mine .msg-body {
+  align-items: flex-end;
+}
 @keyframes msg-in {
   from {
     opacity: 0;
@@ -891,7 +1016,7 @@ function formatTime(ts: number) {
   margin: 0 6px 4px;
 }
 .bubble {
-  max-width: 62%;
+  max-width: 100%;
   padding: 10px 14px;
   border-radius: var(--radius-bubble);
   border-bottom-left-radius: var(--radius-bubble-tail);
@@ -973,8 +1098,32 @@ function formatTime(ts: number) {
 
 /* 输入区：玻璃态 20px 容器 */
 .composer {
+  position: relative;
   padding: 0 20px 20px;
   background: var(--bg-canvas);
+}
+/* 输入以 @ 开头时的成员选择气泡：浮动在输入框上方 */
+.typing-mention-panel {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: calc(100% + 8px);
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-overlay);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  z-index: 20;
+}
+.at-wrap {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.mention-at {
+  color: var(--gold);
+  margin-right: 4px;
 }
 .input-glass {
   display: flex;

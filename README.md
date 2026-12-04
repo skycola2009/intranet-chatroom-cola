@@ -144,6 +144,7 @@ go build -trimpath -ldflags "-s -w" -o chatroom.exe ./cmd/server
 - [x] **Phase 12 + 13 + 14**：安全加固（bcrypt/JWT/参数化查询/XSS 转义）、单 EXE 打包、冒烟测试与部署文档
 - [x] **UI 美化**：Dark Luxury 黑金风格、lucide 矢量图标、favicon、WebSocket 发送队列与连接状态加固
 - [x] **体验修复**：好友申请/好友列表 WebSocket 实时推送、用户头像上传与展示、撤回 3 分钟+系统提示、EXE 文件图标
+- [x] **聊天体验**：消息气泡头像（微信样式）、@ 气泡移开范围才关闭、输入 @ 开头模糊查询群成员
 
 ## 提交规范
 

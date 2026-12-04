@@ -30,6 +30,7 @@ export const useChatStore = defineStore('chat', () => {
   const groups = ref<Group[]>([])
   const groupMessages = ref<Record<number, Message[]>>({})
   const memberNames = ref<Record<number, Record<number, string>>>({})
+  const memberAvatars = ref<Record<number, Record<number, string>>>({})
   const selectedGroupId = ref<number | null>(null)
 
   // 记录已拉取过历史的会话，避免消息先到时跳过历史加载
@@ -181,11 +182,16 @@ export const useChatStore = defineStore('chat', () => {
     }
     if (!memberNames.value[id]) {
       const members = await listGroupMembersApi(id)
-      const map: Record<number, string> = {}
+      const names: Record<number, string> = {}
+      const avatars: Record<number, string> = {}
       members.forEach((m) => {
-        if (m.user) map[m.userId] = m.user.nickname || m.user.username
+        if (m.user) {
+          names[m.userId] = m.user.nickname || m.user.username
+          if (m.user.avatar) avatars[m.userId] = m.user.avatar
+        }
       })
-      memberNames.value[id] = map
+      memberNames.value[id] = names
+      memberAvatars.value[id] = avatars
     }
   }
 
@@ -245,6 +251,7 @@ export const useChatStore = defineStore('chat', () => {
     groups,
     groupMessages,
     memberNames,
+    memberAvatars,
     selectedGroupId,
     selectedGroup,
     notifications,
