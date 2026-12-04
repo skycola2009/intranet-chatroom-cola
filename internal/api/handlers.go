@@ -15,45 +15,51 @@ import (
 
 type ctxKey string
 
-const ctxUserID ctxKey = "userID"
+const (
+	ctxUserID ctxKey = "userID"
+	ctxRole   ctxKey = "role"
+)
 
 // Deps 处理器依赖集合。
 type Deps struct {
-	AuthService    *service.AuthService
-	UserRepo       *repo.UserRepo
-	MessageService *service.MessageService
-	FriendService       *service.FriendService
-	GroupService        *service.GroupService
+	AuthService        *service.AuthService
+	UserRepo           *repo.UserRepo
+	MessageService     *service.MessageService
+	FriendService      *service.FriendService
+	GroupService       *service.GroupService
 	NotificationService *service.NotificationService
-	Hub                 *ws.Hub
-	Secret         []byte
-	Log            *slog.Logger
+	AdminService       *service.AdminService
+	Hub                *ws.Hub
+	Secret             []byte
+	Log                *slog.Logger
 }
 
 // Handlers 聚合所有 HTTP 处理器。
 type Handlers struct {
-	authService    *service.AuthService
-	userRepo       *repo.UserRepo
-	messageService *service.MessageService
-	friendService  *service.FriendService
-	groupService        *service.GroupService
+	authService        *service.AuthService
+	userRepo           *repo.UserRepo
+	messageService     *service.MessageService
+	friendService      *service.FriendService
+	groupService       *service.GroupService
 	notificationService *service.NotificationService
-	hub                 *ws.Hub
-	secret         []byte
-	log            *slog.Logger
+	adminService       *service.AdminService
+	hub                *ws.Hub
+	secret             []byte
+	log                *slog.Logger
 }
 
 func NewHandlers(d Deps) *Handlers {
 	return &Handlers{
-		authService:    d.AuthService,
-		userRepo:       d.UserRepo,
-		messageService: d.MessageService,
-		friendService:  d.FriendService,
-		groupService:        d.GroupService,
+		authService:        d.AuthService,
+		userRepo:           d.UserRepo,
+		messageService:     d.MessageService,
+		friendService:      d.FriendService,
+		groupService:       d.GroupService,
 		notificationService: d.NotificationService,
-		hub:                 d.Hub,
-		secret:         d.Secret,
-		log:            d.Log,
+		adminService:       d.AdminService,
+		hub:                d.Hub,
+		secret:             d.Secret,
+		log:                d.Log,
 	}
 }
 
@@ -99,6 +105,18 @@ func (h *Handlers) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/notifications/unread", h.RequireAuth(h.unreadCount))
 	mux.HandleFunc("POST /api/notifications/read", h.RequireAuth(h.markNotificationRead))
 	mux.HandleFunc("POST /api/notifications/read-all", h.RequireAuth(h.markAllNotificationsRead))
+
+	// 管理员后台
+	mux.HandleFunc("GET /api/admin/stats", h.RequireAdmin(h.adminStats))
+	mux.HandleFunc("GET /api/admin/users", h.RequireAdmin(h.adminListUsers))
+	mux.HandleFunc("POST /api/admin/users/{id}/status", h.RequireAdmin(h.adminSetUserStatus))
+	mux.HandleFunc("POST /api/admin/users/{id}/password", h.RequireAdmin(h.adminResetPassword))
+	mux.HandleFunc("POST /api/admin/users/{id}/role", h.RequireAdmin(h.adminSetUserRole))
+	mux.HandleFunc("GET /api/admin/groups", h.RequireAdmin(h.adminListGroups))
+	mux.HandleFunc("POST /api/admin/groups/{id}/disband", h.RequireAdmin(h.adminDisbandGroup))
+	mux.HandleFunc("GET /api/admin/messages", h.RequireAdmin(h.adminListMessages))
+	mux.HandleFunc("DELETE /api/admin/messages/{id}", h.RequireAdmin(h.adminDeleteMessage))
+	mux.HandleFunc("GET /api/admin/logs", h.RequireAdmin(h.adminListLogs))
 }
 
 // RequireAuth 鉴权中间件。
@@ -116,11 +134,17 @@ func (h *Handlers) RequireAuth(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 		ctx := context.WithValue(r.Context(), ctxUserID, claims.UserID)
+		ctx = context.WithValue(ctx, ctxRole, claims.Role)
 		next(w, r.WithContext(ctx))
 	}
 }
 
 func userIDFrom(r *http.Request) int64 {
 	v, _ := r.Context().Value(ctxUserID).(int64)
+	return v
+}
+
+func roleFrom(r *http.Request) string {
+	v, _ := r.Context().Value(ctxRole).(string)
 	return v
 }

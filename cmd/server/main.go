@@ -6,11 +6,14 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/skycola2009/intranet-chatroom-cola/internal/api"
+	"github.com/skycola2009/intranet-chatroom-cola/internal/auth"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/config"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/db"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/logger"
+	"github.com/skycola2009/intranet-chatroom-cola/internal/model"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/repo"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/server"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/service"
@@ -54,6 +57,12 @@ func main() {
 		os.Exit(1)
 	}
 
+	// 种子超级管理员
+	if err := seedAdmin(userRepo, cfg.AdminPassword, log); err != nil {
+		log.Error("初始化管理员失败", "err", err)
+		os.Exit(1)
+	}
+
 	hub := ws.NewHub()
 	authService := service.NewAuthService(userRepo, jwtSecret)
 	groupRepo := repo.NewGroupRepo(database)
@@ -61,17 +70,19 @@ func main() {
 	messageService := service.NewMessageService(repo.NewMessageRepo(database), userRepo, groupRepo, notificationService)
 	friendService := service.NewFriendService(repo.NewFriendRepo(database), userRepo)
 	groupService := service.NewGroupService(groupRepo)
+	adminService := service.NewAdminService(userRepo, groupRepo, repo.NewMessageRepo(database), repo.NewAdminLogRepo(database))
 
 	handlers := api.NewHandlers(api.Deps{
-		AuthService:        authService,
-		UserRepo:           userRepo,
-		MessageService:     messageService,
-		FriendService:      friendService,
-		GroupService:       groupService,
+		AuthService:         authService,
+		UserRepo:            userRepo,
+		MessageService:      messageService,
+		FriendService:       friendService,
+		GroupService:        groupService,
 		NotificationService: notificationService,
-		Hub:                hub,
-		Secret:             jwtSecret,
-		Log:                log,
+		AdminService:        adminService,
+		Hub:                 hub,
+		Secret:              jwtSecret,
+		Log:                 log,
 	})
 
 	srv := server.New(cfg, log, database, handlers)
@@ -92,5 +103,35 @@ func ensureDirs(cfg *config.Config) error {
 			return err
 		}
 	}
+	return nil
+}
+
+// seedAdmin 若不存在超级管理员则创建初始账号。
+func seedAdmin(users *repo.UserRepo, password string, log *slog.Logger) error {
+	count, err := users.CountByRole("super_admin")
+	if err != nil {
+		return err
+	}
+	if count > 0 {
+		return nil
+	}
+	hash, err := auth.HashPassword(password)
+	if err != nil {
+		return err
+	}
+	now := time.Now().Unix()
+	u := &model.User{
+		Username:     "admin",
+		Nickname:     "超级管理员",
+		PasswordHash: hash,
+		Role:         "super_admin",
+		Status:       "normal",
+		CreatedAt:    now,
+		UpdatedAt:    now,
+	}
+	if err := users.Create(u); err != nil {
+		return err
+	}
+	log.Warn("已创建初始超级管理员，请尽快登录修改密码", "username", "admin", "password", password)
 	return nil
 }
