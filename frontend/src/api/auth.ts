@@ -52,3 +52,7 @@ export async function meApi(): Promise<User> {
   const { data } = await request.get<User>('/users/me')
   return data
 }
+
+export async function changePasswordApi(oldPassword: string, newPassword: string): Promise<void> {
+  await request.post('/users/password', { oldPassword, newPassword })
+}

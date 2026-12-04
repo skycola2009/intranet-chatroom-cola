@@ -84,6 +84,7 @@ func (h *Handlers) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/users/search", h.RequireAuth(h.search))
 	mux.HandleFunc("GET /api/users/online", h.RequireAuth(h.onlineUsers))
 	mux.HandleFunc("POST /api/users/avatar", h.RequireAuth(h.uploadAvatar))
+	mux.HandleFunc("POST /api/users/password", h.RequireAuth(h.changePassword))
 	mux.HandleFunc("GET /api/messages/private", h.RequireAuth(h.privateHistory))
 	mux.HandleFunc("GET /api/messages/group", h.RequireAuth(h.groupHistory))
 

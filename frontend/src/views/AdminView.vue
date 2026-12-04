@@ -27,6 +27,10 @@
           <span>操作日志</span>
         </el-menu-item>
       </el-menu>
+      <el-button class="back-btn" text @click="openPasswordDialog">
+        <Lock :size="15" :stroke-width="1.5" />
+        <span>修改密码</span>
+      </el-button>
       <el-button class="back-btn" text @click="router.push({ name: 'chat' })">
         <ArrowLeft :size="15" :stroke-width="1.5" />
         <span>返回聊天</span>
@@ -174,6 +178,25 @@
       </div>
       <el-empty v-if="!groupMembers.length" :image-size="40" description="暂无成员" />
     </el-dialog>
+
+    <!-- 修改自己的密码（系统超级管理员也在此修改） -->
+    <el-dialog v-model="passwordDialog" title="修改我的密码" width="380px">
+      <el-form label-position="top">
+        <el-form-item label="原密码">
+          <el-input v-model="oldPwd" type="password" show-password placeholder="当前密码" />
+        </el-form-item>
+        <el-form-item label="新密码">
+          <el-input v-model="newPwd" type="password" show-password placeholder="至少 6 位" />
+        </el-form-item>
+        <el-form-item label="确认新密码">
+          <el-input v-model="confirmPwd" type="password" show-password placeholder="再次输入新密码" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="passwordDialog = false">取消</el-button>
+        <el-button type="primary" @click="submitPassword">确定</el-button>
+      </template>
+    </el-dialog>
   </el-container>
 </template>
 
@@ -182,9 +205,10 @@ import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import * as echarts from 'echarts'
-import { BarChart3, Users, MessagesSquare, MessageSquare, ScrollText, ArrowLeft } from 'lucide-vue-next'
+import { BarChart3, Users, MessagesSquare, MessageSquare, ScrollText, ArrowLeft, Lock } from 'lucide-vue-next'
 import UserAvatar from '@/components/UserAvatar.vue'
 import { useAuthStore } from '@/stores/auth'
+import { changePasswordApi } from '@/api/auth'
 import { listGroupMembersApi } from '@/api/group'
 import {
   adminStatsApi,
@@ -219,6 +243,11 @@ const userKeyword = ref('')
 const msgKeyword = ref('')
 const groupMembersDialog = ref(false)
 const groupMembers = ref<GroupMember[]>([])
+
+const passwordDialog = ref(false)
+const oldPwd = ref('')
+const newPwd = ref('')
+const confirmPwd = ref('')
 
 onMounted(async () => {
   try {
@@ -371,6 +400,31 @@ function roleLabel(role: string) {
 
 function memberRoleLabel(role: string) {
   return role === 'owner' ? '群主' : role === 'admin' ? '管理员' : '成员'
+}
+
+function openPasswordDialog() {
+  oldPwd.value = ''
+  newPwd.value = ''
+  confirmPwd.value = ''
+  passwordDialog.value = true
+}
+
+async function submitPassword() {
+  if (!oldPwd.value) {
+    ElMessage.warning('请输入原密码')
+    return
+  }
+  if (newPwd.value.length < 6) {
+    ElMessage.warning('新密码至少 6 位')
+    return
+  }
+  if (newPwd.value !== confirmPwd.value) {
+    ElMessage.warning('两次输入的新密码不一致')
+    return
+  }
+  await changePasswordApi(oldPwd.value, newPwd.value)
+  ElMessage.success('密码已修改')
+  passwordDialog.value = false
 }
 
 function actionLabel(action: string) {

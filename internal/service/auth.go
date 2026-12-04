@@ -90,3 +90,22 @@ func (s *AuthService) Login(username, password string) (*model.User, string, err
 	}
 	return u, token, nil
 }
+
+// ChangePassword 修改自己的密码（需校验原密码）。
+func (s *AuthService) ChangePassword(userID int64, oldPassword, newPassword string) error {
+	if len(newPassword) < 6 || len(newPassword) > 64 {
+		return errors.New("新密码长度需为 6~64 位")
+	}
+	u, err := s.users.GetByID(userID)
+	if err != nil {
+		return errors.New("用户不存在")
+	}
+	if !auth.CheckPassword(u.PasswordHash, oldPassword) {
+		return errors.New("原密码错误")
+	}
+	hash, err := auth.HashPassword(newPassword)
+	if err != nil {
+		return err
+	}
+	return s.users.UpdatePassword(userID, hash)
+}
