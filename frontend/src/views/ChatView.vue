@@ -8,7 +8,7 @@
           <el-popover placement="bottom" :width="320" trigger="click">
             <template #reference>
               <el-badge :value="chat.unread" :hidden="chat.unread === 0" class="notif-badge">
-                <el-button size="small" text>🔔</el-button>
+                <el-button size="small" text><el-icon :size="18"><Bell /></el-icon></el-button>
               </el-badge>
             </template>
             <div class="notif-header">
@@ -49,7 +49,7 @@
             <div
               v-for="f in chat.friends"
               :key="f.id"
-              class="friend-item"
+              class="list-item"
               :class="{ active: f.id === chat.selectedFriendId }"
               @click="chat.selectFriend(f.id)"
             >
@@ -64,7 +64,7 @@
           <div class="section">
             <div class="section-title">
               <span>我的群组</span>
-              <span>
+              <span class="group-actions">
                 <el-button size="small" text type="primary" @click="createGroupDialog = true">建群</el-button>
                 <el-button size="small" text type="primary" @click="openJoinGroup">加群</el-button>
               </span>
@@ -72,11 +72,11 @@
             <div
               v-for="g in chat.groups"
               :key="g.id"
-              class="friend-item"
+              class="list-item"
               :class="{ active: g.id === chat.selectedGroupId }"
               @click="chat.selectGroup(g.id)"
             >
-              <span class="group-icon">群</span>
+              <el-icon class="group-icon" :size="16"><ChatDotRound /></el-icon>
               <span class="name">{{ g.name }}</span>
             </div>
             <el-empty v-if="!chat.groups.length" :image-size="40" description="暂无群组" />
@@ -111,7 +111,7 @@
           </div>
         </div>
         <div class="input-area">
-          <el-input v-model="draft" placeholder="输入消息，回车发送" @keyup.enter="sendFriend" />
+          <el-input v-model="draft" placeholder="输入消息" @keyup.enter="sendFriend" />
           <el-button type="primary" @click="sendFriend">发送</el-button>
         </div>
       </template>
@@ -119,7 +119,7 @@
       <!-- 群聊窗口 -->
       <template v-else-if="chat.selectedGroup">
         <div class="chat-header">
-          <span class="group-icon">群</span>
+          <el-icon class="group-icon" :size="16"><ChatDotRound /></el-icon>
           <span class="name">{{ chat.selectedGroup.name }}</span>
           <el-button size="small" text type="primary" @click="openMembers">成员</el-button>
         </div>
@@ -153,7 +153,7 @@
               <el-empty v-if="!Object.keys(currentMembers).length" :image-size="40" description="无成员" />
             </div>
           </el-popover>
-          <el-input v-model="groupDraft" placeholder="输入消息，@提及成员" @keyup.enter="sendGroup" />
+          <el-input v-model="groupDraft" placeholder="输入消息" @keyup.enter="sendGroup" />
           <el-button type="primary" @click="sendGroup">发送</el-button>
         </div>
       </template>
@@ -163,7 +163,7 @@
 
     <!-- 添加好友 -->
     <el-dialog v-model="addDialog" title="添加好友" width="420px">
-      <el-input v-model="searchKeyword" placeholder="输入用户名/昵称搜索" @keyup.enter="searchUsers" />
+      <el-input v-model="searchKeyword" placeholder="搜索用户名或昵称" @keyup.enter="searchUsers" />
       <div class="search-results">
         <div v-for="u in searchResults" :key="u.id" class="search-item">
           <span>{{ u.nickname }}（{{ u.username }}）</span>
@@ -177,7 +177,7 @@
     <el-dialog v-model="createGroupDialog" title="创建群组" width="420px">
       <el-form label-position="top">
         <el-form-item label="群名称">
-          <el-input v-model="groupName" placeholder="请输入群名称" />
+          <el-input v-model="groupName" placeholder="群名称" />
         </el-form-item>
         <el-form-item label="群简介">
           <el-input v-model="groupDesc" placeholder="可选" />
@@ -188,7 +188,7 @@
 
     <!-- 加群 -->
     <el-dialog v-model="joinGroupDialog" title="加入群组" width="420px">
-      <el-input v-model="groupSearchKeyword" placeholder="输入群名称搜索" @keyup.enter="searchGroups" />
+      <el-input v-model="groupSearchKeyword" placeholder="搜索群名称" @keyup.enter="searchGroups" />
       <div class="search-results">
         <div v-for="g in groupSearchResults" :key="g.id" class="search-item">
           <span>{{ g.name }}</span>
@@ -221,6 +221,7 @@
 import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { Bell, ChatDotRound } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 import { searchUsersApi } from '@/api/user'
@@ -462,7 +463,8 @@ function formatTime(ts: number) {
   height: 100vh;
 }
 .sidebar {
-  border-right: 1px solid #e4e7ed;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
   display: flex;
   flex-direction: column;
 }
@@ -470,11 +472,12 @@ function formatTime(ts: number) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
-  border-bottom: 1px solid #e4e7ed;
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
 }
 .me {
   font-weight: 600;
+  color: var(--text-primary);
 }
 .header-actions {
   display: flex;
@@ -482,47 +485,52 @@ function formatTime(ts: number) {
   gap: 4px;
 }
 .notif-badge {
-  margin-right: 8px;
+  margin-right: 4px;
 }
 .notif-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding-bottom: 8px;
-  border-bottom: 1px solid #e4e7ed;
+  border-bottom: 1px solid var(--border);
   margin-bottom: 8px;
 }
 .notif-item {
   padding: 8px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid var(--border);
   cursor: pointer;
 }
 .notif-title {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
+  color: var(--text-primary);
 }
 .notif-content {
   font-size: 12px;
-  color: #606266;
+  color: var(--text-secondary);
 }
 .notif-time {
   font-size: 11px;
-  color: #c0c4cc;
+  color: var(--text-muted);
+  margin-top: 2px;
 }
 .sidebar-tabs {
   flex: 1;
   overflow-y: auto;
 }
+.sidebar-tabs :deep(.el-tabs__content) {
+  overflow-y: auto;
+}
 .section {
-  padding: 12px;
-  border-bottom: 1px solid #e4e7ed;
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
 }
 .section-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
-  color: #909399;
+  font-size: 12px;
+  color: var(--text-muted);
   margin-bottom: 8px;
 }
 .req-badge {
@@ -531,67 +539,66 @@ function formatTime(ts: number) {
 .request-item {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 0;
+  gap: 8px;
+  padding: 4px 0;
 }
 .req-name {
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  color: var(--text-primary);
 }
-.friend-item {
+.list-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px;
-  border-radius: 6px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 8px;
   cursor: pointer;
+  color: var(--text-primary);
 }
-.friend-item:hover {
-  background: #f5f7fa;
+.list-item:hover {
+  background: var(--surface-raised);
 }
-.friend-item.active {
-  background: #ecf5ff;
+.list-item.active {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 .group-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  background: #409eff;
-  color: #fff;
-  font-size: 12px;
+  color: var(--text-muted);
   flex-shrink: 0;
 }
 .dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #c0c4cc;
+  background: var(--offline);
   flex-shrink: 0;
 }
 .dot.online {
-  background: #67c23a;
+  background: var(--online);
 }
 .name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  flex: 1;
 }
 .chat-main {
   display: flex;
   flex-direction: column;
   padding: 0;
+  background: var(--bg);
 }
 .chat-header {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 12px 16px;
-  border-bottom: 1px solid #e4e7ed;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 .chat-header .name {
   flex: 1;
@@ -600,7 +607,6 @@ function formatTime(ts: number) {
   flex: 1;
   overflow-y: auto;
   padding: 16px;
-  background: #f5f7fa;
 }
 .msg-row {
   display: flex;
@@ -613,23 +619,27 @@ function formatTime(ts: number) {
 }
 .sender {
   font-size: 12px;
-  color: #909399;
-  margin-bottom: 2px;
+  color: var(--text-muted);
+  margin: 0 4px 2px;
 }
 .bubble {
   max-width: 60%;
   padding: 8px 12px;
-  border-radius: 8px;
-  background: #fff;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
   word-break: break-word;
+  line-height: 1.5;
 }
 .msg-row.mine .bubble {
-  background: #409eff;
+  background: var(--accent);
+  border-color: var(--accent);
   color: #fff;
 }
 .recalled {
-  color: #909399;
-  font-style: italic;
+  color: var(--text-muted);
+  font-style: normal;
 }
 .msg-meta {
   display: flex;
@@ -639,16 +649,19 @@ function formatTime(ts: number) {
 }
 .recall-btn {
   font-size: 11px;
+  color: var(--text-muted);
 }
 .time {
   font-size: 11px;
-  color: #c0c4cc;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 .input-area {
   display: flex;
   gap: 8px;
   padding: 12px 16px;
-  border-top: 1px solid #e4e7ed;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
 }
 .mention-list {
   max-height: 200px;
@@ -657,10 +670,11 @@ function formatTime(ts: number) {
 .mention-item {
   padding: 6px 8px;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: 6px;
+  color: var(--text-primary);
 }
 .mention-item:hover {
-  background: #f5f7fa;
+  background: var(--surface-raised);
 }
 .chat-empty {
   margin: auto;
@@ -673,12 +687,14 @@ function formatTime(ts: number) {
   align-items: center;
   justify-content: space-between;
   padding: 8px 0;
+  color: var(--text-primary);
 }
 .member-item {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 8px 0;
+  color: var(--text-primary);
 }
 .member-item .name {
   flex: 1;

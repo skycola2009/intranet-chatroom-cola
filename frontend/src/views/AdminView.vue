@@ -1,8 +1,11 @@
 <template>
   <el-container class="admin-layout">
     <el-aside width="200px" class="admin-aside">
-      <h3 class="admin-title">管理后台</h3>
-      <el-menu :default-active="activeTab" @select="onSelectTab">
+      <div class="admin-brand">
+        <span class="brand-dot"></span>
+        <span class="brand-title">管理后台</span>
+      </div>
+      <el-menu :default-active="activeTab" class="admin-menu" @select="onSelectTab">
         <el-menu-item index="dashboard">统计大屏</el-menu-item>
         <el-menu-item index="users">用户管理</el-menu-item>
         <el-menu-item index="groups">群组管理</el-menu-item>
@@ -16,13 +19,25 @@
       <!-- 统计大屏 -->
       <template v-if="activeTab === 'dashboard'">
         <div class="stat-cards">
-          <el-card shadow="hover"><div class="stat-num">{{ stats.users }}</div><div class="stat-label">注册用户</div></el-card>
-          <el-card shadow="hover"><div class="stat-num online">{{ stats.onlineUsers }}</div><div class="stat-label">在线用户</div></el-card>
-          <el-card shadow="hover"><div class="stat-num">{{ stats.groups }}</div><div class="stat-label">群组数</div></el-card>
-          <el-card shadow="hover"><div class="stat-num">{{ stats.messages }}</div><div class="stat-label">消息总数</div></el-card>
+          <el-card shadow="never" class="stat-card">
+            <div class="stat-num">{{ stats.users }}</div>
+            <div class="stat-label">注册用户</div>
+          </el-card>
+          <el-card shadow="never" class="stat-card">
+            <div class="stat-num online">{{ stats.onlineUsers }}</div>
+            <div class="stat-label">在线用户</div>
+          </el-card>
+          <el-card shadow="never" class="stat-card">
+            <div class="stat-num">{{ stats.groups }}</div>
+            <div class="stat-label">群组数</div>
+          </el-card>
+          <el-card shadow="never" class="stat-card">
+            <div class="stat-num">{{ stats.messages }}</div>
+            <div class="stat-label">消息总数</div>
+          </el-card>
         </div>
-        <el-card class="chart-card" shadow="hover">
-          <template #header>近 7 天消息趋势</template>
+        <el-card shadow="never" class="chart-card">
+          <template #header><span class="chart-title">近 7 天消息趋势</span></template>
           <div ref="chartEl" class="chart"></div>
         </el-card>
       </template>
@@ -30,7 +45,7 @@
       <!-- 用户管理 -->
       <template v-else-if="activeTab === 'users'">
         <div class="toolbar">
-          <el-input v-model="userKeyword" placeholder="搜索用户名/昵称" style="width: 240px" @keyup.enter="loadUsers" />
+          <el-input v-model="userKeyword" placeholder="搜索用户名或昵称" style="width: 240px" @keyup.enter="loadUsers" />
           <el-button type="primary" @click="loadUsers">搜索</el-button>
         </div>
         <el-table :data="users" border>
@@ -184,15 +199,30 @@ function renderChart() {
   chart = echarts.init(chartEl.value)
   chart.setOption({
     tooltip: { trigger: 'axis' },
-    xAxis: { type: 'category', data: stats.value.messageTrend.map((t) => t.date) },
-    yAxis: { type: 'value', minInterval: 1 },
+    grid: { left: 40, right: 16, top: 16, bottom: 32 },
+    xAxis: {
+      type: 'category',
+      data: stats.value.messageTrend.map((t) => t.date),
+      axisLine: { lineStyle: { color: 'rgba(31,27,22,0.12)' } },
+      axisTick: { show: false },
+      axisLabel: { color: '#8a8275' }
+    },
+    yAxis: {
+      type: 'value',
+      minInterval: 1,
+      splitLine: { lineStyle: { color: 'rgba(31,27,22,0.06)' } },
+      axisLabel: { color: '#8a8275' }
+    },
     series: [
       {
         type: 'line',
         data: stats.value.messageTrend.map((t) => t.count),
         smooth: true,
-        areaStyle: {},
-        itemStyle: { color: '#409eff' }
+        symbol: 'circle',
+        symbolSize: 6,
+        lineStyle: { width: 2, color: '#356b5c' },
+        itemStyle: { color: '#356b5c' },
+        areaStyle: { color: 'rgba(53,107,92,0.10)' }
       }
     ]
   })
@@ -284,20 +314,50 @@ function formatTime(ts: number) {
   height: 100vh;
 }
 .admin-aside {
-  border-right: 1px solid #e4e7ed;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
   display: flex;
   flex-direction: column;
 }
-.admin-title {
-  text-align: center;
-  margin: 16px 0;
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 16px;
+}
+.brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--online);
+}
+.brand-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.admin-menu {
+  flex: 1;
+  border-right: none;
+  background: transparent;
+}
+.admin-menu :deep(.el-menu-item) {
+  height: 36px;
+  line-height: 36px;
+  color: var(--text-secondary);
+}
+.admin-menu :deep(.el-menu-item.is-active) {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 .back-btn {
   margin: 16px;
+  color: var(--text-secondary);
 }
 .admin-main {
-  padding: 16px;
+  padding: 24px;
   overflow-y: auto;
+  background: var(--bg);
 }
 .stat-cards {
   display: grid;
@@ -305,17 +365,34 @@ function formatTime(ts: number) {
   gap: 16px;
   margin-bottom: 16px;
 }
+.stat-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+}
 .stat-num {
-  font-size: 32px;
-  font-weight: 700;
-  color: #303133;
+  font-size: 30px;
+  font-weight: 500;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 .stat-num.online {
-  color: #67c23a;
+  color: var(--online);
 }
 .stat-label {
-  color: #909399;
-  margin-top: 4px;
+  color: var(--text-muted);
+  margin-top: 8px;
+  font-size: 13px;
+}
+.chart-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+}
+.chart-title {
+  color: var(--text-primary);
+  font-weight: 500;
 }
 .chart {
   height: 320px;

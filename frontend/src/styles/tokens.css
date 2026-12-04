@@ -1,0 +1,44 @@
+/* 设计令牌：教室与黑板 —— 黑板绿强调色 + 暖纸白中性色 */
+
+:root {
+  /* 强调色：黑板绿 */
+  --accent: #356b5c;
+  --accent-hover: #2c5a4d;
+  --accent-soft: #e9efe9; /* 激活/选中行的浅色底 */
+  --accent-border: rgba(53, 107, 92, 0.16);
+
+  /* 暖纸白中性色 */
+  --bg: #f7f4ee; /* 页面背景 */
+  --surface: #fdfbf7; /* 卡片/气泡 */
+  --surface-raised: #f1ebe1; /* 激活行/输入框 */
+  --border: rgba(31, 27, 22, 0.08); /* 发丝线 */
+  --text-primary: #1f1b16;
+  --text-secondary: #5e554a;
+  --text-muted: #8a8275;
+
+  /* 状态 */
+  --online: #3f8f6b;
+  --offline: #c4bcb2;
+  --danger: #c4534c;
+
+  /* 阴影（轻、中性） */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.05);
+
+  /* Element Plus 主色覆盖（黑板绿） */
+  --el-color-primary: #356b5c;
+  --el-color-primary-light-3: #5f8a7a;
+  --el-color-primary-light-5: #88a89b;
+  --el-color-primary-light-7: #b0c6bc;
+  --el-color-primary-light-8: #c6d5ce;
+  --el-color-primary-light-9: #dde7e2;
+  --el-color-primary-dark-2: #2a554a;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+}

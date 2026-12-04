@@ -1,15 +1,18 @@
 <template>
   <div class="login-page">
-    <el-card class="login-card">
-      <template #header>
-        <h2 class="title">内网聊天室</h2>
-      </template>
+    <div class="login-card">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1 class="brand-title">内网聊天室</h1>
+      </div>
+      <p class="brand-sub">学校机房 · 打开浏览器即可聊</p>
+
       <el-form label-position="top" @submit.prevent>
         <el-form-item label="用户名">
-          <el-input v-model="username" placeholder="请输入用户名" />
+          <el-input v-model="username" placeholder="用户名" />
         </el-form-item>
         <el-form-item v-if="isRegister" label="昵称">
-          <el-input v-model="nickname" placeholder="昵称（可选，默认同用户名）" />
+          <el-input v-model="nickname" placeholder="昵称（可选）" />
         </el-form-item>
         <el-form-item label="密码">
           <el-input v-model="password" type="password" placeholder="密码至少 6 位" show-password />
@@ -21,7 +24,7 @@
           {{ isRegister ? '已有账号？去登录' : '没有账号？去注册' }}
         </el-button>
       </el-form>
-    </el-card>
+    </div>
   </div>
 </template>
 
@@ -68,21 +71,48 @@ async function onSubmit() {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 100vh;
-  background: #f0f2f5;
+  min-height: 100vh;
+  background: var(--bg);
+  padding: 24px;
 }
 .login-card {
-  width: 360px;
+  width: 380px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 32px;
+  box-shadow: var(--shadow-md);
 }
-.title {
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--online);
+}
+.brand-title {
+  font-size: 22px;
+  font-weight: 600;
   margin: 0;
-  text-align: center;
+  color: var(--text-primary);
+}
+.brand-sub {
+  color: var(--text-muted);
+  font-size: 13px;
+  margin: 4px 0 24px;
 }
 .submit {
   width: 100%;
+  margin-top: 4px;
 }
 .toggle {
   width: 100%;
   margin-left: 0;
+  margin-top: 8px;
+  color: var(--text-secondary);
 }
 </style>
