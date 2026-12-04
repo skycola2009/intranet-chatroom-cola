@@ -12,6 +12,12 @@ if (-not (Test-Path "node_modules")) {
 pnpm build
 if ($LASTEXITCODE -ne 0) { throw "前端构建失败" }
 
+# 恢复占位文件（pnpm build 的 emptyOutDir 会清空 web/dist，保留 .gitkeep 供 git 跟踪）
+$gitkeep = Join-Path $root "web\dist\.gitkeep"
+if (-not (Test-Path $gitkeep)) {
+  New-Item -ItemType File -Path $gitkeep -Force | Out-Null
+}
+
 # 2. 编译 Go（嵌入前端产物）
 Write-Host "==> [2/2] 编译 Go 单文件..." -ForegroundColor Cyan
 Set-Location $root
