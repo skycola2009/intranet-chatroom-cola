@@ -1,5 +1,6 @@
 <template>
-  <div ref="landingEl" class="landing">
+  <div class="page">
+    <div ref="landingEl" class="landing">
     <!-- 背景层：极淡金光晕 + Art Deco 细金框 -->
     <div class="bg" aria-hidden="true">
       <div class="bg-glow"></div>
@@ -124,12 +125,34 @@
       <div class="feature"><span class="idx mono">03</span><span class="label">消息撤回</span></div>
       <div class="feature"><span class="idx mono">04</span><span class="label">管理后台</span></div>
     </footer>
+    </div>
+
+    <!-- 功能详情 -->
+    <section ref="featureSectionEl" class="feature-section" :class="{ revealed: featureSectionRevealed }">
+      <div class="section-head">
+        <p class="eyebrow"><span class="live-dot"></span>功能</p>
+        <h2 class="section-title">机房里的每一件小事，<br />都照顾到了</h2>
+        <p class="section-lede">从建群、@ 提醒，到撤回与后台管理，按真实课堂的使用习惯打磨。</p>
+        <button class="cta section-cta" @click="enter">进入聊天室</button>
+      </div>
+      <div class="feature-list">
+        <article v-for="(f, i) in features" :key="f.title" class="feat">
+          <span class="feat-idx mono">{{ String(i + 1).padStart(2, '0') }}</span>
+          <span class="feat-icon"><component :is="f.icon" :size="19" :stroke-width="1.5" /></span>
+          <div class="feat-body">
+            <h3 class="feat-title">{{ f.title }}</h3>
+            <p class="feat-desc">{{ f.desc }}</p>
+          </div>
+        </article>
+      </div>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { MessagesSquare, AtSign, RotateCcw, UserPlus, ShieldCheck, LayoutDashboard } from 'lucide-vue-next'
 
 const router = useRouter()
 
@@ -139,11 +162,23 @@ const landingEl = ref<HTMLElement | null>(null)
 const visualEl = ref<HTMLElement | null>(null)
 const featuresEl = ref<HTMLElement | null>(null)
 const featuresRevealed = ref(false)
+const featureSectionEl = ref<HTMLElement | null>(null)
+const featureSectionRevealed = ref(false)
 
 const isLoggedIn = computed(() => !!token.value)
 
+const features = [
+  { icon: MessagesSquare, title: '群聊与私聊', desc: '创建班级群、邀请同学；群主与管理员可禁言、踢人、设置管理。' },
+  { icon: AtSign, title: '@ 提及提醒', desc: '输入 @ 模糊筛选成员，被提及的同学会收到系统通知。' },
+  { icon: RotateCcw, title: '消息撤回', desc: '3 分钟内可撤回，撤回后保留「XXX 撤回了一条消息」提示。' },
+  { icon: UserPlus, title: '好友系统', desc: '搜索用户、发送申请、同意或拒绝，结果实时推送到双方。' },
+  { icon: ShieldCheck, title: '安全与验证', desc: '注册人机验证、登录多次失败触发验证码、封禁即时下线。' },
+  { icon: LayoutDashboard, title: '管理后台', desc: '用户与群组管理、消息清理、统计大屏与操作日志。' }
+]
+
 let raf = 0
 let observer: IntersectionObserver | null = null
+let sectionObserver: IntersectionObserver | null = null
 
 function onMouseMove(e: MouseEvent) {
   if (raf) return
@@ -179,12 +214,26 @@ onMounted(() => {
     )
     observer.observe(featuresEl.value)
   }
+
+  if (featureSectionEl.value) {
+    sectionObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          featureSectionRevealed.value = true
+          sectionObserver?.disconnect()
+        }
+      },
+      { threshold: 0.12 }
+    )
+    sectionObserver.observe(featureSectionEl.value)
+  }
 })
 
 onUnmounted(() => {
   window.removeEventListener('mousemove', onMouseMove)
   if (raf) cancelAnimationFrame(raf)
   observer?.disconnect()
+  sectionObserver?.disconnect()
 })
 
 function enter() {
@@ -192,7 +241,7 @@ function enter() {
 }
 
 function scrollFeatures() {
-  featuresEl.value?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  featureSectionEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 </script>
 
@@ -844,6 +893,126 @@ function scrollFeatures() {
   }
 }
 
+/* ---------- 功能详情 ---------- */
+.page {
+  background: var(--bg-canvas);
+}
+.feature-section {
+  position: relative;
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 80px;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 120px 40px;
+  border-top: 1px solid var(--border);
+}
+.section-head {
+  position: sticky;
+  top: 120px;
+  align-self: start;
+}
+.section-title {
+  margin: 20px 0 0;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.section-lede {
+  margin: 16px 0 0;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--text-dim);
+}
+.section-cta {
+  margin-top: 28px;
+}
+.feature-list {
+  display: flex;
+  flex-direction: column;
+}
+.feat {
+  display: grid;
+  grid-template-columns: 44px 44px 1fr;
+  gap: 18px;
+  align-items: start;
+  padding: 26px 0;
+  border-bottom: 1px solid var(--border);
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 560ms var(--ease-productive), transform 560ms var(--ease-productive);
+}
+.feat:first-child {
+  border-top: 1px solid var(--border);
+}
+.feature-section.revealed .feat {
+  opacity: 1;
+  transform: translateY(0);
+}
+.feature-section.revealed .feat:nth-child(1) {
+  transition-delay: 0ms;
+}
+.feature-section.revealed .feat:nth-child(2) {
+  transition-delay: 80ms;
+}
+.feature-section.revealed .feat:nth-child(3) {
+  transition-delay: 160ms;
+}
+.feature-section.revealed .feat:nth-child(4) {
+  transition-delay: 240ms;
+}
+.feature-section.revealed .feat:nth-child(5) {
+  transition-delay: 320ms;
+}
+.feature-section.revealed .feat:nth-child(6) {
+  transition-delay: 400ms;
+}
+.feat-idx {
+  font-size: 12px;
+  color: var(--gold-deep);
+  padding-top: 4px;
+  transition: color var(--dur-hover) var(--ease-productive);
+}
+.feat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-secondary);
+  transition: border-color var(--dur-panel) var(--ease-productive),
+    background-color var(--dur-panel) var(--ease-productive),
+    color var(--dur-panel) var(--ease-productive);
+}
+.feat-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--text);
+  transition: color var(--dur-hover) var(--ease-productive);
+}
+.feat-desc {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-dim);
+}
+.feat:hover .feat-icon {
+  border-color: var(--gold);
+  background: rgba(255, 192, 0, 0.07);
+  color: var(--gold);
+}
+.feat:hover .feat-title,
+.feat:hover .feat-idx {
+  color: var(--gold);
+}
+
 /* ---------- 响应式 ---------- */
 @media (max-width: 960px) {
   .landing {
@@ -883,6 +1052,17 @@ function scrollFeatures() {
   .feature:nth-child(3) {
     padding-left: 0;
     border-left: none;
+  }
+  .feature-section {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    padding: 72px 24px;
+  }
+  .section-head {
+    position: static;
+  }
+  .section-title {
+    font-size: 28px;
   }
 }
 </style>
