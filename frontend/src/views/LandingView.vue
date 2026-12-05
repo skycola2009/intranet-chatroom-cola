@@ -4,6 +4,7 @@
     <!-- 背景层：极淡金光晕 + Art Deco 细金框 -->
     <div class="bg" aria-hidden="true">
       <div class="bg-glow"></div>
+      <canvas ref="particleCanvas" class="particle-canvas"></canvas>
       <div class="frame">
         <span class="tick tl"></span>
         <span class="tick tr"></span>
@@ -128,7 +129,12 @@
     </div>
 
     <!-- 功能详情 -->
-    <section ref="featureSectionEl" class="feature-section" :class="{ revealed: featureSectionRevealed }">
+    <section
+      ref="featureSectionEl"
+      class="feature-section"
+      :class="{ revealed: featureSectionRevealed }"
+      @mousemove="onFeatureMouseMove"
+    >
       <div class="section-head">
         <p class="eyebrow"><span class="live-dot"></span>功能</p>
         <h2 class="section-title">机房里的每一件小事，<br />都照顾到了</h2>
@@ -164,6 +170,7 @@ const featuresEl = ref<HTMLElement | null>(null)
 const featuresRevealed = ref(false)
 const featureSectionEl = ref<HTMLElement | null>(null)
 const featureSectionRevealed = ref(false)
+const particleCanvas = ref<HTMLCanvasElement | null>(null)
 
 const isLoggedIn = computed(() => !!token.value)
 
@@ -176,6 +183,126 @@ const features = [
   { icon: LayoutDashboard, title: '管理后台', desc: '用户与群组管理、消息清理、统计大屏与操作日志。' }
 ]
 
+// —— 首屏粒子网络 ——
+interface Particle {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  r: number
+}
+
+let particles: Particle[] = []
+let particleRaf = 0
+let particleResizeTimer = 0
+const pointer = { x: -9999, y: -9999 }
+
+function layoutParticles() {
+  const canvas = particleCanvas.value
+  if (!canvas) return
+  const w = canvas.clientWidth
+  const h = canvas.clientHeight
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  canvas.width = Math.max(1, Math.floor(w * dpr))
+  canvas.height = Math.max(1, Math.floor(h * dpr))
+  const count = Math.min(80, Math.max(32, Math.floor((w * h) / 16000)))
+  particles = Array.from({ length: count }, () => ({
+    x: Math.random() * w,
+    y: Math.random() * h,
+    vx: (Math.random() - 0.5) * 0.28,
+    vy: (Math.random() - 0.5) * 0.28,
+    r: Math.random() * 1.5 + 0.7
+  }))
+}
+
+function drawParticles() {
+  const canvas = particleCanvas.value
+  if (!canvas) return
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const w = canvas.clientWidth
+  const h = canvas.clientHeight
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.clearRect(0, 0, w, h)
+
+  const linkDist = 118
+
+  for (const p of particles) {
+    p.x += p.vx
+    p.y += p.vy
+
+    const dx = p.x - pointer.x
+    const dy = p.y - pointer.y
+    const dist = Math.hypot(dx, dy)
+    if (dist < 130 && dist > 0.01) {
+      const force = (1 - dist / 130) * 0.6
+      p.x += (dx / dist) * force
+      p.y += (dy / dist) * force
+    }
+
+    if (p.x < -8) p.x = w + 8
+    if (p.x > w + 8) p.x = -8
+    if (p.y < -8) p.y = h + 8
+    if (p.y > h + 8) p.y = -8
+  }
+
+  for (let i = 0; i < particles.length; i++) {
+    const a = particles[i]
+    for (let j = i + 1; j < particles.length; j++) {
+      const b = particles[j]
+      const dx = a.x - b.x
+      const dy = a.y - b.y
+      const d2 = dx * dx + dy * dy
+      if (d2 < linkDist * linkDist) {
+        ctx.strokeStyle = `rgba(255, 192, 0, ${(1 - Math.sqrt(d2) / linkDist) * 0.16})`
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.moveTo(a.x, a.y)
+        ctx.lineTo(b.x, b.y)
+        ctx.stroke()
+      }
+    }
+  }
+
+  for (const p of particles) {
+    ctx.beginPath()
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
+    ctx.fillStyle = 'rgba(255, 192, 0, 0.6)'
+    ctx.fill()
+  }
+
+  particleRaf = requestAnimationFrame(drawParticles)
+}
+
+function startParticles() {
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (reduceMotion) return
+  layoutParticles()
+  drawParticles()
+}
+
+function onParticleResize() {
+  if (particleResizeTimer) window.clearTimeout(particleResizeTimer)
+  particleResizeTimer = window.setTimeout(layoutParticles, 200)
+}
+
+function updatePointer(e: MouseEvent) {
+  const canvas = particleCanvas.value
+  if (!canvas) return
+  const rect = canvas.getBoundingClientRect()
+  pointer.x = e.clientX - rect.left
+  pointer.y = e.clientY - rect.top
+}
+
+function onFeatureMouseMove(e: MouseEvent) {
+  const el = featureSectionEl.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  el.style.setProperty('--mx', `${e.clientX - rect.left}px`)
+  el.style.setProperty('--my', `${e.clientY - rect.top}px`)
+}
+
 let raf = 0
 let observer: IntersectionObserver | null = null
 let sectionObserver: IntersectionObserver | null = null
@@ -184,6 +311,7 @@ function onMouseMove(e: MouseEvent) {
   if (raf) return
   raf = requestAnimationFrame(() => {
     raf = 0
+    updatePointer(e)
     if (!landingEl.value || !visualEl.value) return
     const rect = landingEl.value.getBoundingClientRect()
     const px = (e.clientX - rect.left) / rect.width - 0.5
@@ -200,6 +328,8 @@ onMounted(() => {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   if (!reduceMotion) {
     window.addEventListener('mousemove', onMouseMove, { passive: true })
+    window.addEventListener('resize', onParticleResize)
+    startParticles()
   }
 
   if (featuresEl.value) {
@@ -231,7 +361,10 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('mousemove', onMouseMove)
+  window.removeEventListener('resize', onParticleResize)
   if (raf) cancelAnimationFrame(raf)
+  if (particleRaf) cancelAnimationFrame(particleRaf)
+  if (particleResizeTimer) window.clearTimeout(particleResizeTimer)
   observer?.disconnect()
   sectionObserver?.disconnect()
 })
@@ -267,6 +400,13 @@ function scrollFeatures() {
   position: absolute;
   inset: 0;
   background: radial-gradient(90% 70% at 72% 34%, rgba(255, 192, 0, 0.045), transparent 62%);
+}
+.particle-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.9;
 }
 .frame {
   position: absolute;
@@ -562,6 +702,40 @@ function scrollFeatures() {
   border-radius: 18px;
   box-shadow: 0 40px 90px rgba(0, 0, 0, 0.75);
   overflow: hidden;
+  transform: perspective(1300px) rotateX(calc(var(--py, 0) * -7deg)) rotateY(calc(var(--px, 0) * 7deg));
+  transition: transform 320ms var(--ease-productive);
+  transform-style: preserve-3d;
+}
+/* 旋转金色描边（uiverse 风格） */
+@property --angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+.window::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--angle),
+    transparent 0deg,
+    rgba(255, 192, 0, 0.55) 40deg,
+    transparent 100deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: border-spin 6s linear infinite;
+}
+@keyframes border-spin {
+  to {
+    --angle: 360deg;
+  }
 }
 .window::before {
   content: '';
@@ -907,6 +1081,20 @@ function scrollFeatures() {
   margin: 0 auto;
   padding: 120px 40px;
   border-top: 1px solid var(--border);
+  --mx: 50%;
+  --my: 50%;
+}
+.feature-section::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(560px circle at var(--mx) var(--my), rgba(255, 192, 0, 0.045), transparent 45%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 400ms var(--ease-productive);
+}
+.feature-section:hover::before {
+  opacity: 1;
 }
 .section-head {
   position: sticky;
@@ -935,6 +1123,7 @@ function scrollFeatures() {
   flex-direction: column;
 }
 .feat {
+  position: relative;
   display: grid;
   grid-template-columns: 44px 44px 1fr;
   gap: 18px;
@@ -944,6 +1133,21 @@ function scrollFeatures() {
   opacity: 0;
   transform: translateY(18px);
   transition: opacity 560ms var(--ease-productive), transform 560ms var(--ease-productive);
+}
+.feat::before {
+  content: '';
+  position: absolute;
+  left: -20px;
+  top: 50%;
+  width: 2px;
+  height: 0;
+  border-radius: 2px;
+  background: var(--gold);
+  transform: translateY(-50%);
+  transition: height 300ms var(--ease-productive);
+}
+.feat:hover::before {
+  height: 62%;
 }
 .feat:first-child {
   border-top: 1px solid var(--border);
