@@ -20,6 +20,9 @@ import (
 	"github.com/skycola2009/intranet-chatroom-cola/internal/ws"
 )
 
+// Version 是发布版本号，与 GitHub Release 的 tag 保持一致。
+const Version = "1.0.0"
+
 func main() {
 	cfg := config.Load()
 
@@ -91,6 +94,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	log.Info("内网聊天室启动", "version", Version)
 	if err := srv.Run(ctx); err != nil {
 		log.Error("服务器退出", "err", err)
 		os.Exit(1)

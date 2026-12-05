@@ -41,6 +41,16 @@
 - 管理员后台（用户 / 群组 / 消息管理、操作审计、系统配置）
 - 统计大屏（实时在线、消息趋势、用户增长、群活跃等）
 
+## 下载与运行（便携版）
+
+前往 [Releases](https://github.com/skycola2009/intranet-chatroom-cola/releases) 下载 `intranet-chatroom-cola-v1.0.0-windows-amd64.exe`：
+
+1. 把 EXE 复制到任意目录（U 盘、机房机器均可），双击运行即可。
+2. **无需安装任何依赖**：Go 静态编译（CGO 关闭），前端页面与 SQLite 数据库全部内嵌在 EXE 中。
+3. 首次启动会在 **EXE 同目录** 创建 `data/`（`chatroom.db`、`uploads/`、`logs/`），整个文件夹可随 U 盘一起拷走，数据跟着走。
+4. 浏览器打开 `http://localhost:8080`；同一局域网其他电脑访问 `http://本机IP:8080`。
+5. 默认管理员 `admin` / `admin123`，登录后请立即修改密码。
+
 ## 目录结构
 
 ```
