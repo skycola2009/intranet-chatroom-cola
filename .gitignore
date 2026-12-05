@@ -3,6 +3,7 @@
 /server.exe
 /chatroom
 /chatroom.exe
+/intranet-chatroom-cola-*.exe
 *.exe~
 *~
 /screenshots/
