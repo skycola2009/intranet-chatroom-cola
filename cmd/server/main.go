@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"log/slog"
+	"golang.org/x/exp/slog"
 	"os"
 	"os/signal"
 	"syscall"
@@ -21,7 +21,7 @@ import (
 )
 
 // Version 是发布版本号，与 GitHub Release 的 tag 保持一致。
-const Version = "1.0.0"
+const Version = "1.1.0"
 
 func main() {
 	cfg := config.Load()

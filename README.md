@@ -23,7 +23,7 @@
 
 ### 关键决策记录
 
-1. 服务器为 **Windows 10 64 位** → 使用最新版 Go，编译目标 `amd64`。
+1. 服务器兼容 **Windows 7 / 8 / 10 / 11 64 位** → 采用 **Go 1.20.14**（最后一个官方支持 Win7 的版本），纯 Go 免 CGO，同一 EXE 在 Win7 老机房与 Win10 新机房通用。
 2. 内存 4G / CPU i5 → 资源充足，无需特殊降级。
 3. 同时在线 **≤ 20 人** → SQLite + WAL 模式完全满足。
 4. **不使用 nginx**：Go 的 `net/http` 原生服务静态文件、gzip、WebSocket，足以支撑本规模；省去额外进程与配置，契合"单 EXE + 老机器"目标。
@@ -43,7 +43,9 @@
 
 ## 下载与运行（便携版）
 
-前往 [Releases](https://github.com/skycola2009/intranet-chatroom-cola/releases) 下载 `intranet-chatroom-cola-v1.0.0-windows-amd64.exe`：
+**系统要求**：Windows 7 SP1 / 8 / 8.1 / 10 / 11，64 位（无需安装任何运行时）。
+
+前往 [Releases](https://github.com/skycola2009/intranet-chatroom-cola/releases) 下载 `intranet-chatroom-cola-v1.1.0-windows-amd64.exe`：
 
 1. 把 EXE 复制到任意目录（U 盘、机房机器均可），双击运行即可。
 2. **无需安装任何依赖**：Go 静态编译（CGO 关闭），前端页面与 SQLite 数据库全部内嵌在 EXE 中。
@@ -80,7 +82,7 @@
 
 ### 环境
 
-- Go 1.27+（本机使用免安装版，位于 `C:\Users\zhang\sdk\go`）
+- Go 1.20.14（本机免安装版位于 `C:\Users\zhang\sdk\go1.20.14`；为兼容 Windows 7 必须使用 ≤ 1.20 的 Go，`log/slog` 已改用 `golang.org/x/exp/slog`）
 - Node.js + pnpm（前端，后续接入）
 
 ### 后端
@@ -89,8 +91,9 @@
 # 安装依赖（国内可走 goproxy.cn 加速）
 GOPROXY=https://goproxy.cn,direct go mod tidy
 
-# 编译为单文件
-go build -o chatroom.exe ./cmd/server
+# 编译为单文件（Win7 兼容：Go 1.20 工具链 + 关闭 CGO）
+$env:CGO_ENABLED = "0"
+C:\Users\zhang\sdk\go1.20.14\bin\go.exe build -trimpath -ldflags "-s -w" -o chatroom.exe ./cmd/server
 
 # 运行（默认端口 8080，数据目录自动建在 exe 旁 data/）
 ./chatroom.exe -port 8080
@@ -162,6 +165,7 @@ go build -trimpath -ldflags "-s -w" -o chatroom.exe ./cmd/server
 - [x] **首屏动效与图标修复**：消息逐条入场、输入中指示、信号脉冲、数据包游动、鼠标视差、功能条揭示；图标改用 `/brand.ico` 绕开缓存
 - [x] **功能详情区**：首屏「了解功能」平滑滚动到功能详情（6 项能力），滚动揭示 + 悬停金色高亮
 - [x] **首屏粒子网络 + uiverse 风格交互**：金色粒子连线随鼠标排斥；聊天窗 3D 倾斜 + 旋转金色描边；功能区鼠标聚光、功能行悬停金条
+- [x] **Windows 7 兼容**：改用 Go 1.20.14 编译（`log/slog`→`x/exp/slog`、依赖降级、自研兼容 Go1.22 `{id}` 语法的极简路由器），单 EXE 同时支持 Win7/Win8/Win10/Win11
 
 > 测试提示：设置环境变量 `CHATROOM_TEST_SKIP_CAPTCHA=1` 可跳过验证码（仅供自动化测试，生产环境请勿设置）。
 

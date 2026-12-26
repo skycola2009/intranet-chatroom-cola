@@ -56,7 +56,7 @@ func (h *Handlers) adminListUsers(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) adminDeleteUser(w http.ResponseWriter, r *http.Request) {
-	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	id, _ := strconv.ParseInt(httpx.PathValue(r, "id"), 10, 64)
 	if err := h.adminService.DeleteUser(userIDFrom(r), id); err != nil {
 		httpx.Error(w, http.StatusBadRequest, err.Error())
 		return
@@ -65,7 +65,7 @@ func (h *Handlers) adminDeleteUser(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) adminSetUserStatus(w http.ResponseWriter, r *http.Request) {
-	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	id, _ := strconv.ParseInt(httpx.PathValue(r, "id"), 10, 64)
 	var req struct {
 		Status string `json:"status"`
 	}
@@ -85,7 +85,7 @@ func (h *Handlers) adminSetUserStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) adminResetPassword(w http.ResponseWriter, r *http.Request) {
-	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	id, _ := strconv.ParseInt(httpx.PathValue(r, "id"), 10, 64)
 	var req struct {
 		Password string `json:"password"`
 	}
@@ -101,7 +101,7 @@ func (h *Handlers) adminResetPassword(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) adminSetUserRole(w http.ResponseWriter, r *http.Request) {
-	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	id, _ := strconv.ParseInt(httpx.PathValue(r, "id"), 10, 64)
 	var req struct {
 		Role string `json:"role"`
 	}
@@ -128,7 +128,7 @@ func (h *Handlers) adminListGroups(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) adminDisbandGroup(w http.ResponseWriter, r *http.Request) {
-	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	id, _ := strconv.ParseInt(httpx.PathValue(r, "id"), 10, 64)
 	if err := h.adminService.DisbandGroup(userIDFrom(r), id); err != nil {
 		httpx.Error(w, http.StatusBadRequest, err.Error())
 		return
@@ -148,7 +148,7 @@ func (h *Handlers) adminListMessages(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) adminDeleteMessage(w http.ResponseWriter, r *http.Request) {
-	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	id, _ := strconv.ParseInt(httpx.PathValue(r, "id"), 10, 64)
 	if err := h.adminService.DeleteMessage(userIDFrom(r), id); err != nil {
 		httpx.Error(w, http.StatusBadRequest, err.Error())
 		return

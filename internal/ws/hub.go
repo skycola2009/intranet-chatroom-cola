@@ -1,7 +1,7 @@
 package ws
 
 import (
-	"log/slog"
+	"golang.org/x/exp/slog"
 	"sync"
 
 	"github.com/coder/websocket"

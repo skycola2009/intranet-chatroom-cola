@@ -9,7 +9,7 @@ import (
 )
 
 // routes 注册所有路由。
-func (s *Server) routes(mux *http.ServeMux) {
+func (s *Server) routes(mux *httpx.Mux) {
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 
 	// API 路由

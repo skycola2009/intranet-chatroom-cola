@@ -3,7 +3,7 @@ package ws
 import (
 	"context"
 	"encoding/json"
-	"log/slog"
+	"golang.org/x/exp/slog"
 	"net/http"
 	"time"
 
@@ -125,7 +125,7 @@ func (c *Client) handlePrivateMessage(data []byte, dispatcher Dispatcher) {
 		return
 	}
 	payload := encode(ServerMessage{Type: TypeMessage, Data: msg})
-	c.enqueue(payload)                 // 回显给发送者
+	c.enqueue(payload)                // 回显给发送者
 	c.hub.SendToUser(req.To, payload) // 推送给接收者
 }
 

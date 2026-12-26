@@ -89,7 +89,7 @@ func (h *Handlers) searchGroups(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) listGroupMembers(w http.ResponseWriter, r *http.Request) {
-	groupID, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	groupID, _ := strconv.ParseInt(httpx.PathValue(r, "id"), 10, 64)
 	members, err := h.groupService.ListMembers(groupID)
 	if err != nil {
 		httpx.Error(w, http.StatusInternalServerError, "服务器错误")
@@ -99,7 +99,7 @@ func (h *Handlers) listGroupMembers(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) setGroupAdmin(w http.ResponseWriter, r *http.Request) {
-	groupID, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	groupID, _ := strconv.ParseInt(httpx.PathValue(r, "id"), 10, 64)
 	var req struct {
 		UserID int64 `json:"userId"`
 		Set    bool  `json:"set"`
@@ -116,7 +116,7 @@ func (h *Handlers) setGroupAdmin(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) kickGroupMember(w http.ResponseWriter, r *http.Request) {
-	groupID, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	groupID, _ := strconv.ParseInt(httpx.PathValue(r, "id"), 10, 64)
 	var req struct {
 		UserID int64 `json:"userId"`
 	}
@@ -132,7 +132,7 @@ func (h *Handlers) kickGroupMember(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) muteGroupMember(w http.ResponseWriter, r *http.Request) {
-	groupID, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	groupID, _ := strconv.ParseInt(httpx.PathValue(r, "id"), 10, 64)
 	var req struct {
 		UserID   int64 `json:"userId"`
 		Duration int64 `json:"duration"` // 秒，<=0 表示永久
@@ -149,7 +149,7 @@ func (h *Handlers) muteGroupMember(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) setGroupAnnouncement(w http.ResponseWriter, r *http.Request) {
-	groupID, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	groupID, _ := strconv.ParseInt(httpx.PathValue(r, "id"), 10, 64)
 	var req struct {
 		Text string `json:"text"`
 	}

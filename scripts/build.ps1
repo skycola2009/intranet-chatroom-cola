@@ -21,9 +21,10 @@ if (-not (Test-Path $gitkeep)) {
 # 2. 编译 Go（嵌入前端产物）
 Write-Host "==> [2/2] 编译 Go 单文件..." -ForegroundColor Cyan
 Set-Location $root
-$go = "$env:USERPROFILE\sdk\go\bin\go.exe"
+$go = "$env:USERPROFILE\sdk\go1.20.14\bin\go.exe"
 if (-not (Test-Path $go)) { $go = "go" }
 $env:GOPROXY = "https://goproxy.cn,direct"
+$env:CGO_ENABLED = "0"
 & $go build -trimpath -ldflags "-s -w" -o chatroom.exe ./cmd/server
 if ($LASTEXITCODE -ne 0) { throw "Go 编译失败" }
 

@@ -2,7 +2,7 @@ package api
 
 import (
 	"context"
-	"log/slog"
+	"golang.org/x/exp/slog"
 	"net/http"
 	"strings"
 
@@ -22,52 +22,52 @@ const (
 
 // Deps 处理器依赖集合。
 type Deps struct {
-	AuthService        *service.AuthService
-	UserRepo           *repo.UserRepo
-	MessageService     *service.MessageService
-	FriendService      *service.FriendService
-	GroupService       *service.GroupService
+	AuthService         *service.AuthService
+	UserRepo            *repo.UserRepo
+	MessageService      *service.MessageService
+	FriendService       *service.FriendService
+	GroupService        *service.GroupService
 	NotificationService *service.NotificationService
-	AdminService       *service.AdminService
-	UploadDir          string
-	Hub                *ws.Hub
-	Secret             []byte
-	Log                *slog.Logger
+	AdminService        *service.AdminService
+	UploadDir           string
+	Hub                 *ws.Hub
+	Secret              []byte
+	Log                 *slog.Logger
 }
 
 // Handlers 聚合所有 HTTP 处理器。
 type Handlers struct {
-	authService        *service.AuthService
-	userRepo           *repo.UserRepo
-	messageService     *service.MessageService
-	friendService      *service.FriendService
-	groupService       *service.GroupService
+	authService         *service.AuthService
+	userRepo            *repo.UserRepo
+	messageService      *service.MessageService
+	friendService       *service.FriendService
+	groupService        *service.GroupService
 	notificationService *service.NotificationService
-	adminService       *service.AdminService
-	uploadDir          string
-	hub                *ws.Hub
-	secret             []byte
-	log                *slog.Logger
+	adminService        *service.AdminService
+	uploadDir           string
+	hub                 *ws.Hub
+	secret              []byte
+	log                 *slog.Logger
 }
 
 func NewHandlers(d Deps) *Handlers {
 	return &Handlers{
-		authService:        d.AuthService,
-		userRepo:           d.UserRepo,
-		messageService:     d.MessageService,
-		friendService:      d.FriendService,
-		groupService:       d.GroupService,
+		authService:         d.AuthService,
+		userRepo:            d.UserRepo,
+		messageService:      d.MessageService,
+		friendService:       d.FriendService,
+		groupService:        d.GroupService,
 		notificationService: d.NotificationService,
-		adminService:       d.AdminService,
-		uploadDir:          d.UploadDir,
-		hub:                d.Hub,
-		secret:             d.Secret,
-		log:                d.Log,
+		adminService:        d.AdminService,
+		uploadDir:           d.UploadDir,
+		hub:                 d.Hub,
+		secret:              d.Secret,
+		log:                 d.Log,
 	}
 }
 
 // Register 注册所有 API 路由。
-func (h *Handlers) Register(mux *http.ServeMux) {
+func (h *Handlers) Register(mux *httpx.Mux) {
 	// 公开接口
 	mux.HandleFunc("POST /api/auth/register", h.register)
 	mux.HandleFunc("POST /api/auth/login", h.login)

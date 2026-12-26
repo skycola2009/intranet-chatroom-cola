@@ -1,8 +1,8 @@
 package logger
 
 import (
+	"golang.org/x/exp/slog"
 	"io"
-	"log/slog"
 	"os"
 	"path/filepath"
 )

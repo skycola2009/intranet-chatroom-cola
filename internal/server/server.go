@@ -3,7 +3,7 @@ package server
 import (
 	"context"
 	"fmt"
-	"log/slog"
+	"golang.org/x/exp/slog"
 	"net"
 	"net/http"
 	"time"
@@ -11,6 +11,7 @@ import (
 	"github.com/skycola2009/intranet-chatroom-cola/internal/api"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/config"
 	"github.com/skycola2009/intranet-chatroom-cola/internal/db"
+	"github.com/skycola2009/intranet-chatroom-cola/internal/httpx"
 )
 
 // Server 封装 HTTP 服务器及其依赖。
@@ -26,7 +27,7 @@ type Server struct {
 func New(cfg *config.Config, log *slog.Logger, database *db.DB, handlers *api.Handlers) *Server {
 	s := &Server{cfg: cfg, log: log, db: database, handlers: handlers}
 
-	mux := http.NewServeMux()
+	mux := httpx.NewMux()
 	s.routes(mux)
 
 	handler := s.recoverMiddleware(s.logMiddleware(mux))
